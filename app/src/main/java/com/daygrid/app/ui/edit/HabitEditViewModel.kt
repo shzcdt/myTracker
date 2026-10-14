@@ -33,7 +33,7 @@ class HabitEditViewModel @Inject constructor(
 
     private val editId: Long = savedStateHandle["habitId"] ?: 0L
 
-    var state by mutableStateOf(HabitEditState())
+    var state by mutableStateOf(HabitEditState(loaded = editId == 0L))
         private set
 
     val isEdit: Boolean get() = editId != 0L
