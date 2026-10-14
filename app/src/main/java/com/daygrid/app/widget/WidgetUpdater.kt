@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -103,7 +102,6 @@ class WidgetUpdater @Inject constructor(
             heightPx = heightPx,
             cells = cells,
             colors = palette.colors(darkTheme),
-            backgroundColor = context.getColor(R.color.widget_bg),
             todayRingColor = context.getColor(R.color.widget_today_ring),
             today = today,
         )
@@ -139,9 +137,8 @@ class WidgetUpdater @Inject constructor(
 
     private fun blankGridBitmap(widgetId: Int): Bitmap {
         val (widthPx, heightPx) = widgetSizePx(widgetId)
-        val bitmap = Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.RGB_565)
-        Canvas(bitmap).drawColor(context.getColor(R.color.widget_bg))
-        return bitmap
+        // Transparent placeholder; the scrim comes from the layout background.
+        return Bitmap.createBitmap(widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     }
 
     private fun habitPendingIntent(habitId: Long, widgetId: Int): PendingIntent {

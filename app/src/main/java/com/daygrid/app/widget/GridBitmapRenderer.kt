@@ -10,8 +10,10 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Draws the whole year grid into a single opaque RGB_565 bitmap, so the widget
- * is one ImageView and never hits RemoteViews list/binder limits.
+ * Draws the whole year grid into a single transparent ARGB_8888 bitmap, so the
+ * widget is one ImageView and never hits RemoteViews list/binder limits.
+ * The scrim behind the dots lives on the widget layout background, so the
+ * wallpaper shows through a semi-transparent widget.
  */
 class GridBitmapRenderer {
 
@@ -20,7 +22,6 @@ class GridBitmapRenderer {
         heightPx: Int,
         cells: List<DayCell>,
         colors: List<Int>,
-        backgroundColor: Int,
         todayRingColor: Int,
         today: LocalDate,
     ): Bitmap {
@@ -40,9 +41,8 @@ class GridBitmapRenderer {
         val originX = (w - gridWidth) / 2f
         val originY = (h - gridHeight) / 2f
 
-        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(backgroundColor)
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         cells.forEachIndexed { index, cellData ->
@@ -52,10 +52,10 @@ class GridBitmapRenderer {
             val cy = originY + row * cell + cell / 2f
 
             paint.style = Paint.Style.FILL
-            paint.color = if (cellData.isFuture) {
-                withAlpha(colors[CellLevel.EMPTY.ordinal], FUTURE_ALPHA)
-            } else {
-                colors[cellData.level.ordinal]
+            paint.color = when {
+                cellData.isFuture -> withAlpha(colors[CellLevel.EMPTY.ordinal], FUTURE_ALPHA)
+                cellData.level == CellLevel.EMPTY -> withAlpha(colors[CellLevel.EMPTY.ordinal], EMPTY_ALPHA)
+                else -> colors[cellData.level.ordinal]
             }
             canvas.drawCircle(cx, cy, cell * DOT_RATIO, paint)
 
@@ -67,11 +67,8 @@ class GridBitmapRenderer {
             }
         }
 
-        if (w != widthPx || h != heightPx) {
-            val scaled = Bitmap.createScaledBitmap(bitmap, widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), true)
-            if (scaled != bitmap) bitmap.recycle()
-            return scaled
-        }
+        // Deliberately no upscale: the widget ImageView is fitXY, so it stretches the
+        // small bitmap at draw time and only the budget-sized bitmap crosses the binder.
         return bitmap
     }
 
@@ -82,8 +79,9 @@ class GridBitmapRenderer {
         const val DOT_RATIO = 0.32f
         const val RING_RADIUS_RATIO = 0.44f
         const val RING_WIDTH_RATIO = 0.09f
-        const val FUTURE_ALPHA = 0.35f
-        const val BYTES_PER_PIXEL = 2L // RGB_565
+        const val EMPTY_ALPHA = 0.35f
+        const val FUTURE_ALPHA = 0.20f
+        const val BYTES_PER_PIXEL = 4L // ARGB_8888
         const val MAX_BITMAP_BYTES = 1_000_000L
     }
 }

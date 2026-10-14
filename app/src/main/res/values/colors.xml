@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_bg">#BFFFFFFF</color>
     <color name="widget_text">#1F2328</color>
     <color name="widget_text_secondary">#656D76</color>
     <color name="widget_today_ring">#24292F</color>
