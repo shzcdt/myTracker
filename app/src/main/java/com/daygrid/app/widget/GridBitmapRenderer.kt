@@ -1,0 +1,89 @@
+package com.daygrid.app.widget
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import com.daygrid.app.domain.CellLevel
+import com.daygrid.app.domain.DayCell
+import java.time.LocalDate
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/**
+ * Draws the whole year grid into a single opaque RGB_565 bitmap, so the widget
+ * is one ImageView and never hits RemoteViews list/binder limits.
+ */
+class GridBitmapRenderer {
+
+    fun render(
+        widthPx: Int,
+        heightPx: Int,
+        cells: List<DayCell>,
+        colors: List<Int>,
+        backgroundColor: Int,
+        todayRingColor: Int,
+        today: LocalDate,
+    ): Bitmap {
+        var w = widthPx.coerceAtLeast(1)
+        var h = heightPx.coerceAtLeast(1)
+        // Binder transactions start failing near ~1MB; keep the bitmap under a safe budget.
+        while (w.toLong() * h * BYTES_PER_PIXEL > MAX_BITMAP_BYTES && w > 1 && h > 1) {
+            val scale = sqrt(MAX_BITMAP_BYTES.toDouble() / (w.toLong() * h * BYTES_PER_PIXEL))
+            w = (w * scale).toInt().coerceAtLeast(1)
+            h = (h * scale).toInt().coerceAtLeast(1)
+        }
+
+        val columns = (cells.size / 7).coerceAtLeast(1)
+        val cell = min(w.toFloat() / columns, h.toFloat() / 7f)
+        val gridWidth = cell * columns
+        val gridHeight = cell * 7f
+        val originX = (w - gridWidth) / 2f
+        val originY = (h - gridHeight) / 2f
+
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(backgroundColor)
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        cells.forEachIndexed { index, cellData ->
+            val col = index / 7
+            val row = index % 7
+            val cx = originX + col * cell + cell / 2f
+            val cy = originY + row * cell + cell / 2f
+
+            paint.style = Paint.Style.FILL
+            paint.color = if (cellData.isFuture) {
+                withAlpha(colors[CellLevel.EMPTY.ordinal], FUTURE_ALPHA)
+            } else {
+                colors[cellData.level.ordinal]
+            }
+            canvas.drawCircle(cx, cy, cell * DOT_RATIO, paint)
+
+            if (cellData.isToday(today)) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = cell * RING_WIDTH_RATIO
+                paint.color = todayRingColor
+                canvas.drawCircle(cx, cy, cell * RING_RADIUS_RATIO, paint)
+            }
+        }
+
+        if (w != widthPx || h != heightPx) {
+            val scaled = Bitmap.createScaledBitmap(bitmap, widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1), true)
+            if (scaled != bitmap) bitmap.recycle()
+            return scaled
+        }
+        return bitmap
+    }
+
+    private fun withAlpha(color: Int, alphaFraction: Float): Int =
+        (color and 0x00FFFFFF) or ((alphaFraction * 255f).toInt() shl 24)
+
+    companion object {
+        const val DOT_RATIO = 0.32f
+        const val RING_RADIUS_RATIO = 0.44f
+        const val RING_WIDTH_RATIO = 0.09f
+        const val FUTURE_ALPHA = 0.35f
+        const val BYTES_PER_PIXEL = 2L // RGB_565
+        const val MAX_BITMAP_BYTES = 1_000_000L
+    }
+}
