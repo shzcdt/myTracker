@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daygrid</string>
+    <string name="widget_label">Daygrid habit</string>
+    <string name="widget_description">Year grid of a habit, GitHub style</string>
+
+    <string name="list_title">Daygrid</string>
+    <string name="new_habit">New habit</string>
+    <string name="edit_habit">Edit habit</string>
+    <string name="habit_name">Name</string>
+    <string name="name_required">Name is required</string>
+    <string name="type">Type</string>
+    <string name="type_boolean">Yes / no</string>
+    <string name="type_quantitative">Amount</string>
+    <string name="daily_goal">Daily goal</string>
+    <string name="daily_goal_invalid">Enter a positive number</string>
+    <string name="palette">Color scheme</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="archived_section">Archive</string>
+
+    <string name="widget_archived_name">%1$s (archived)</string>
+    <string name="widget_deleted">Habit deleted — tap to choose another</string>
+    <string name="widget_unconfigured">Tap to choose a habit</string>
+
+    <string name="delete_confirm_title">Delete habit?</string>
+    <string name="delete_confirm_text">History will be removed as well.</string>
+
+    <string name="today">Today</string>
+    <string name="mark_today">Mark today</string>
+    <string name="unmark_today">Unmark today</string>
+    <string name="today_progress">Today: %1$s of %2$s</string>
+    <string name="enter_value_title">Enter value</string>
+    <string name="value_hint">Value</string>
+
+    <string name="empty_title">No habits yet</string>
+    <string name="empty_text">Tap + to create your first habit</string>
+
+    <string name="configure_title">Choose a habit</string>
+    <string name="configure_empty">No active habits. Create one in the app first.</string>
+    <string name="configure_invalid">Widget id is missing</string>
+
+    <string name="stat_description">%1$d of %2$d last days marked</string>
+    <string name="deleted_habit_message">This habit no longer exists</string>
+
+    <string name="navigate_back">Back</string>
+    <string name="cd_more">More options</string>
+    <string name="ok">OK</string>
+</resources>

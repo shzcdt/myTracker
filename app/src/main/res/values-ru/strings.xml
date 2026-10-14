@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daygrid</string>
+    <string name="widget_label">Daygrid: привычка</string>
+    <string name="widget_description">Годовая сетка привычки в стиле GitHub</string>
+
+    <string name="list_title">Daygrid</string>
+    <string name="new_habit">Новая привычка</string>
+    <string name="edit_habit">Редактировать</string>
+    <string name="habit_name">Название</string>
+    <string name="name_required">Введите название</string>
+    <string name="type">Тип</string>
+    <string name="type_boolean">Да / нет</string>
+    <string name="type_quantitative">Количество</string>
+    <string name="daily_goal">Цель за день</string>
+    <string name="daily_goal_invalid">Введите положительное число</string>
+    <string name="palette">Цветовая схема</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="delete">Удалить</string>
+    <string name="archive">В архив</string>
+    <string name="unarchive">Из архива</string>
+    <string name="archived_section">Архив</string>
+
+    <string name="widget_archived_name">%1$s (в архиве)</string>
+    <string name="widget_deleted">Привычка удалена — нажмите, чтобы выбрать другую</string>
+    <string name="widget_unconfigured">Нажмите, чтобы выбрать привычку</string>
+
+    <string name="delete_confirm_title">Удалить привычку?</string>
+    <string name="delete_confirm_text">История отметок будет удалена.</string>
+
+    <string name="today">Сегодня</string>
+    <string name="mark_today">Отметить сегодня</string>
+    <string name="unmark_today">Снять отметку</string>
+    <string name="today_progress">Сегодня: %1$s из %2$s</string>
+    <string name="enter_value_title">Введите значение</string>
+    <string name="value_hint">Значение</string>
+
+    <string name="empty_title">Пока нет привычек</string>
+    <string name="empty_text">Нажмите +, чтобы создать первую</string>
+
+    <string name="configure_title">Выберите привычку</string>
+    <string name="configure_empty">Нет активных привычек. Сначала создайте их в приложении.</string>
+    <string name="configure_invalid">Не передан id виджета</string>
+
+    <string name="stat_description">Отмечено %1$d из %2$d последних дней</string>
+    <string name="deleted_habit_message">Привычка больше не существует</string>
+
+    <string name="navigate_back">Назад</string>
+    <string name="cd_more">Ещё</string>
+    <string name="ok">ОК</string>
+</resources>
