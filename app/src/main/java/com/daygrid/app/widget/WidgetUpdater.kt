@@ -93,8 +93,7 @@ class WidgetUpdater @Inject constructor(
         val entries = entryDao.forHabit(habitId).associate { it.epochDay to it.value }
         val today = timeProvider.today()
         val (widthPx, heightPx) = widgetSizePx(widgetId)
-        val minCellPx = MIN_CELL_DP * context.resources.displayMetrics.density
-        val columns = GridCalculator.columnsFor(widthPx.toFloat(), minCellPx)
+        val columns = GridCalculator.columnsFor(widthPx, heightPx)
         val cells = buildDayCells(habit, entries, today, firstDayOfWeek(), columns)
 
         val bitmap = renderer.render(
@@ -166,7 +165,6 @@ class WidgetUpdater @Inject constructor(
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     companion object {
-        const val MIN_CELL_DP = 3f
         const val DEFAULT_WIDTH_DP = 250
         const val DEFAULT_HEIGHT_DP = 110
         const val CONFIGURE_REQUEST_OFFSET = 1_000_000

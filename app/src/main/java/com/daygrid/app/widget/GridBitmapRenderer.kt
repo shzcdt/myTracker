@@ -57,13 +57,15 @@ class GridBitmapRenderer {
                 cellData.level == CellLevel.EMPTY -> withAlpha(colors[CellLevel.EMPTY.ordinal], EMPTY_ALPHA)
                 else -> colors[cellData.level.ordinal]
             }
-            canvas.drawCircle(cx, cy, cell * DOT_RATIO, paint)
+            val half = cell * SQUARE_RATIO / 2f
+            canvas.drawRect(cx - half, cy - half, cx + half, cy + half, paint)
 
             if (cellData.isToday(today)) {
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = cell * RING_WIDTH_RATIO
+                paint.strokeWidth = cell * OUTLINE_WIDTH_RATIO
                 paint.color = todayRingColor
-                canvas.drawCircle(cx, cy, cell * RING_RADIUS_RATIO, paint)
+                val outlineHalf = cell * OUTLINE_RATIO / 2f
+                canvas.drawRect(cx - outlineHalf, cy - outlineHalf, cx + outlineHalf, cy + outlineHalf, paint)
             }
         }
 
@@ -76,9 +78,9 @@ class GridBitmapRenderer {
         (color and 0x00FFFFFF) or ((alphaFraction * 255f).toInt() shl 24)
 
     companion object {
-        const val DOT_RATIO = 0.32f
-        const val RING_RADIUS_RATIO = 0.44f
-        const val RING_WIDTH_RATIO = 0.09f
+        const val SQUARE_RATIO = 0.85f
+        const val OUTLINE_RATIO = 0.95f
+        const val OUTLINE_WIDTH_RATIO = 0.08f
         const val EMPTY_ALPHA = 0.35f
         const val FUTURE_ALPHA = 0.20f
         const val BYTES_PER_PIXEL = 4L // ARGB_8888

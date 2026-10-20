@@ -22,9 +22,15 @@ object GridCalculator {
         return List(columns * 7) { start.plusDays(it.toLong()) }
     }
 
-    /** Column count that fits [widthPx]; clamped so tiny widgets stay readable. */
-    fun columnsFor(widthPx: Float, minCellPx: Float, minColumns: Int = 12, maxColumns: Int = 53): Int =
-        (widthPx / minCellPx).toInt().coerceIn(minColumns, maxColumns)
+    /**
+     * Column count that fills the widget area: cell size is height/7 so all rows
+     * are visible, then as many weekly columns as the width fits (12..53).
+     */
+    fun columnsFor(widthPx: Int, heightPx: Int, minColumns: Int = 12, maxColumns: Int = 53): Int {
+        val cellFromHeight = heightPx / 7f
+        val fit = if (cellFromHeight > 0f) (widthPx / cellFromHeight).toInt() else maxColumns
+        return fit.coerceIn(minColumns, maxColumns)
+    }
 }
 
 fun buildDayCells(

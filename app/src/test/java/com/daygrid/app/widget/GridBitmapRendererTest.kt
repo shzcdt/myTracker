@@ -67,7 +67,7 @@ class GridBitmapRendererTest {
     @Test
     fun emptyDayIsSemiTransparent() {
         val bitmap = render()
-        // Index 0: an old day with no entry -> empty dot at ~35% alpha
+        // Index 0: an old day with no entry -> empty cell at ~35% alpha
         val (cx, cy) = centerOf(0)
         val pixel = bitmap.getPixel(cx, cy)
         val expectedAlpha = (GridBitmapRenderer.EMPTY_ALPHA * 255f).toInt()
@@ -79,7 +79,7 @@ class GridBitmapRendererTest {
     @Test
     fun markedDayIsOpaque() {
         val bitmap = render()
-        // Yesterday (index of today minus 1) is marked -> opaque L4 dot
+        // Yesterday (index of today minus 1) is marked -> opaque L4 cell
         val todayIndex = 79 // (12-1)*7 + 2 (Wednesday offset in a Monday-first column)
         val (cx, cy) = centerOf(todayIndex - 1)
         val pixel = bitmap.getPixel(cx, cy)

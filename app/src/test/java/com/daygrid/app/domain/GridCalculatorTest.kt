@@ -47,9 +47,14 @@ class GridCalculatorTest {
     }
 
     @Test
-    fun `columnsFor clamps to readable bounds`() {
-        assertEquals(12, GridCalculator.columnsFor(10f, 3f))
-        assertEquals(53, GridCalculator.columnsFor(1000f, 3f))
-        assertEquals(20, GridCalculator.columnsFor(60f, 3f))
+    fun `columnsFor fills the widget height and clamps to bounds`() {
+        // standard 4x2 widget: cell = 420/7 = 60px, fits 15 columns
+        assertEquals(15, GridCalculator.columnsFor(950, 420))
+        // wide short widget: more weeks than the max -> capped at 53
+        assertEquals(53, GridCalculator.columnsFor(2000, 200))
+        // tiny widget: fewer than the minimum -> clamped to 12
+        assertEquals(12, GridCalculator.columnsFor(100, 100))
+        // degenerate zero height -> max columns
+        assertEquals(53, GridCalculator.columnsFor(1000, 0))
     }
 }
