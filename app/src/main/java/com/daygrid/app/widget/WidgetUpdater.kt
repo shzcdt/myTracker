@@ -93,7 +93,8 @@ class WidgetUpdater @Inject constructor(
         val entries = entryDao.forHabit(habitId).associate { it.epochDay to it.value }
         val today = timeProvider.today()
         val (widthPx, heightPx) = widgetSizePx(widgetId)
-        val columns = GridCalculator.columnsFor(widthPx, heightPx)
+        val labelStrip = (heightPx * GridBitmapRenderer.MONTH_LABEL_SHARE).toInt()
+        val columns = GridCalculator.columnsFor(widthPx, (heightPx - labelStrip).coerceAtLeast(1))
         val cells = buildDayCells(habit, entries, today, firstDayOfWeek(), columns)
 
         val bitmap = renderer.render(
@@ -102,6 +103,8 @@ class WidgetUpdater @Inject constructor(
             cells = cells,
             colors = palette.colors(darkTheme),
             todayRingColor = context.getColor(R.color.widget_today_ring),
+            labelColor = context.getColor(R.color.widget_text_secondary),
+            locale = java.util.Locale.getDefault(),
             today = today,
         )
 

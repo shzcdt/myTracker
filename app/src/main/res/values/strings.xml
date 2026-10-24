@@ -46,6 +46,15 @@
     <string name="stat_description">%1$d of %2$d last days marked</string>
     <string name="deleted_habit_message">This habit no longer exists</string>
 
+    <string name="stat_active">Total active days: %1$d</string>
+    <string name="stat_max_streak">Max streak: %1$d</string>
+    <string name="stat_streak">Current streak: %1$d</string>
+    <string name="stat_total_value">Total: %1$s</string>
+    <plurals name="stat_days_in_year">
+        <item quantity="one">%1$d day in the past year</item>
+        <item quantity="other">%1$d days in the past year</item>
+    </plurals>
+
     <string name="navigate_back">Back</string>
     <string name="cd_more">More options</string>
     <string name="ok">OK</string>

@@ -6,14 +6,16 @@ import android.graphics.Paint
 import com.daygrid.app.domain.CellLevel
 import com.daygrid.app.domain.DayCell
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Draws the whole year grid into a single transparent ARGB_8888 bitmap, so the
+ * Draws the habit grid into a single transparent ARGB_8888 bitmap: rounded
+ * squares, today outline and short month labels under the columns, so the
  * widget is one ImageView and never hits RemoteViews list/binder limits.
- * The scrim behind the dots lives on the widget layout background, so the
- * wallpaper shows through a semi-transparent widget.
+ * The scrim behind the grid lives on the widget layout background.
  */
 class GridBitmapRenderer {
 
@@ -23,6 +25,8 @@ class GridBitmapRenderer {
         cells: List<DayCell>,
         colors: List<Int>,
         todayRingColor: Int,
+        labelColor: Int,
+        locale: Locale,
         today: LocalDate,
     ): Bitmap {
         var w = widthPx.coerceAtLeast(1)
@@ -34,17 +38,20 @@ class GridBitmapRenderer {
             h = (h * scale).toInt().coerceAtLeast(1)
         }
 
+        val labelStrip = h * MONTH_LABEL_SHARE
+        val gridHeight = h - labelStrip
         val columns = (cells.size / 7).coerceAtLeast(1)
-        val cell = min(w.toFloat() / columns, h.toFloat() / 7f)
+        val cell = min(w.toFloat() / columns, gridHeight / 7f)
         val gridWidth = cell * columns
-        val gridHeight = cell * 7f
+        val gridBottom = cell * 7f
         val originX = (w - gridWidth) / 2f
-        val originY = (h - gridHeight) / 2f
+        val originY = (gridHeight - gridBottom) / 2f
 
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cornerRadius = cell * SQUARE_RATIO * CORNER_RATIO
         cells.forEachIndexed { index, cellData ->
             val col = index / 7
             val row = index % 7
@@ -58,20 +65,56 @@ class GridBitmapRenderer {
                 else -> colors[cellData.level.ordinal]
             }
             val half = cell * SQUARE_RATIO / 2f
-            canvas.drawRect(cx - half, cy - half, cx + half, cy + half, paint)
+            canvas.drawRoundRect(cx - half, cy - half, cx + half, cy + half, cornerRadius, cornerRadius, paint)
 
             if (cellData.isToday(today)) {
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = cell * OUTLINE_WIDTH_RATIO
                 paint.color = todayRingColor
                 val outlineHalf = cell * OUTLINE_RATIO / 2f
-                canvas.drawRect(cx - outlineHalf, cy - outlineHalf, cx + outlineHalf, cy + outlineHalf, paint)
+                val outlineRadius = cell * OUTLINE_RATIO * CORNER_RATIO
+                canvas.drawRoundRect(
+                    cx - outlineHalf, cy - outlineHalf, cx + outlineHalf, cy + outlineHalf,
+                    outlineRadius, outlineRadius, paint,
+                )
             }
         }
 
-        // Deliberately no upscale: the widget ImageView is fitXY, so it stretches the
-        // small bitmap at draw time and only the budget-sized bitmap crosses the binder.
+        drawMonthLabels(canvas, cells, w, cell, originX, gridBottom, labelStrip, labelColor, locale)
         return bitmap
+    }
+
+    /** Short month name under the first column of each new month; column 0 is partial, skip it. */
+    private fun drawMonthLabels(
+        canvas: Canvas,
+        cells: List<DayCell>,
+        widthPx: Int,
+        cell: Float,
+        originX: Float,
+        gridBottom: Float,
+        labelStrip: Float,
+        labelColor: Int,
+        locale: Locale,
+    ) {
+        val columns = cells.size / 7
+        val fontSize = min(labelStrip * 0.8f, cell * 0.55f)
+        if (fontSize < MIN_LABEL_FONT_PX || columns < 2) return
+
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = labelColor
+            textSize = fontSize
+        }
+        val baseline = gridBottom + labelStrip * 0.75f
+        for (col in 1 until columns) {
+            val date = cells[col * 7].date
+            val prev = cells[(col - 1) * 7].date
+            if (date.month == prev.month) continue
+            val name = date.month.getDisplayName(TextStyle.SHORT, locale)
+            val textWidth = textPaint.measureText(name)
+            val x = (originX + col * cell + cell / 2f - textWidth / 2f)
+                .coerceIn(0f, (widthPx - textWidth).coerceAtLeast(0f))
+            canvas.drawText(name, x, baseline, textPaint)
+        }
     }
 
     private fun withAlpha(color: Int, alphaFraction: Float): Int =
@@ -79,10 +122,13 @@ class GridBitmapRenderer {
 
     companion object {
         const val SQUARE_RATIO = 0.85f
+        const val CORNER_RATIO = 0.22f
         const val OUTLINE_RATIO = 0.95f
         const val OUTLINE_WIDTH_RATIO = 0.08f
         const val EMPTY_ALPHA = 0.35f
         const val FUTURE_ALPHA = 0.20f
+        const val MONTH_LABEL_SHARE = 0.12f
+        const val MIN_LABEL_FONT_PX = 9f
         const val BYTES_PER_PIXEL = 4L // ARGB_8888
         const val MAX_BITMAP_BYTES = 1_000_000L
     }

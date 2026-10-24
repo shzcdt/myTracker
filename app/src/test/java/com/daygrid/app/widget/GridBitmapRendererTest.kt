@@ -43,14 +43,22 @@ class GridBitmapRendererTest {
         )
         val entries = mapOf(today.minusDays(1).toEpochDay() to 1.0)
         val cells: List<DayCell> = buildDayCells(habit, entries, today, DayOfWeek.MONDAY, columns)
-        return renderer.render(width, height, cells, colors, ringColor, today)
+        return renderer.render(
+            width, height, cells, colors,
+            todayRingColor = ringColor,
+            labelColor = 0xFF888888.toInt(),
+            locale = java.util.Locale.ENGLISH,
+            today = today,
+        )
     }
 
     /** Cell centers computed the same way as the renderer for pixel asserts. */
     private fun centerOf(index: Int): Pair<Int, Int> {
-        val cell = min(width.toFloat() / columns, height.toFloat() / 7f)
+        val labelStrip = height * GridBitmapRenderer.MONTH_LABEL_SHARE
+        val gridHeight = height - labelStrip
+        val cell = min(width.toFloat() / columns, gridHeight / 7f)
         val originX = (width - cell * columns) / 2f
-        val originY = (height - cell * 7f) / 2f
+        val originY = (gridHeight - cell * 7f) / 2f
         val cx = originX + (index / 7) * cell + cell / 2f
         val cy = originY + (index % 7) * cell + cell / 2f
         return cx.toInt() to cy.toInt()
@@ -106,7 +114,14 @@ class GridBitmapRendererTest {
             DayOfWeek.MONDAY,
             columns = 53,
         )
-        val bitmap = renderer.render(4096, 4096, cells, colors, ringColor, today)
+        val bitmap = renderer.render(
+            4096, 4096, cells, colors,
+            todayRingColor = ringColor,
+            labelColor = 0xFF888888.toInt(),
+            locale = java.util.Locale.ENGLISH,
+            today = today,
+        )
+        assertTrue(bitmap.byteCount <= GridBitmapRenderer.MAX_BITMAP_BYTES)
         assertTrue(bitmap.byteCount <= GridBitmapRenderer.MAX_BITMAP_BYTES)
     }
 

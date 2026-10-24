@@ -35,14 +35,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daygrid.app.R
@@ -50,13 +58,18 @@ import com.daygrid.app.core.formatDouble
 import com.daygrid.app.data.model.Habit
 import com.daygrid.app.data.model.HabitType
 import com.daygrid.app.domain.CellLevel
+import com.daygrid.app.domain.DayCell
+import com.daygrid.app.domain.HabitStats
+import com.daygrid.app.domain.HabitStatsCalculator
 import com.daygrid.app.domain.Palettes
 import com.daygrid.app.domain.buildDayCells
 import com.daygrid.app.domain.firstDayOfWeek
 import com.daygrid.app.ui.components.ValueDialog
 import java.time.LocalDate
+import java.util.Locale
 
 private val CELL_SIZE = 12.dp
+private val LABEL_ROW = 16.dp
 private val GRID_COLUMNS = 53
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,6 +110,12 @@ fun HabitDetailScreen(
         val currentHabit = habit
         when {
             currentHabit != null -> {
+                val cells = remember(currentHabit, entries, today) {
+                    buildDayCells(currentHabit, entries, today, firstDayOfWeek(), GRID_COLUMNS)
+                }
+                val stats = remember(cells, entries, today) {
+                    HabitStatsCalculator.compute(entries, cells, today)
+                }
                 Column(
                     modifier = Modifier
                         .padding(padding)
@@ -120,9 +139,10 @@ fun HabitDetailScreen(
                             },
                         )
                     }
+                    StatsCard(habit = currentHabit, stats = stats)
                     YearGrid(
+                        cells = cells,
                         habit = currentHabit,
-                        entries = entries,
                         today = today,
                         darkTheme = isSystemInDarkTheme(),
                         onDayClick = { date ->
@@ -206,30 +226,78 @@ private fun TodayCard(
 }
 
 @Composable
+private fun StatsCard(habit: Habit, stats: HabitStats) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = pluralStringResource(R.plurals.stat_days_in_year, stats.activeDays, stats.activeDays),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (habit.type == HabitType.QUANTITATIVE) {
+                    Text(
+                        text = stringResource(R.string.stat_total_value, formatDouble(stats.totalValue)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.stat_active, stats.activeDays),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.stat_max_streak, stats.maxStreak),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.stat_streak, stats.currentStreak),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun YearGrid(
+    cells: List<DayCell>,
     habit: Habit,
-    entries: Map<Long, Double>,
     today: LocalDate,
     darkTheme: Boolean,
     modifier: Modifier = Modifier,
     onDayClick: (LocalDate) -> Unit,
 ) {
     val palette = Palettes.byId(habit.colorSchemeId)
-    val cells = remember(habit, entries, today) {
-        buildDayCells(habit, entries, today, firstDayOfWeek(), GRID_COLUMNS)
-    }
     val cellPx = with(LocalDensity.current) { CELL_SIZE.toPx() }
+    val labelPx = with(LocalDensity.current) { LABEL_ROW.toPx() }
     val ringColor = MaterialTheme.colorScheme.onSurfaceVariant
     val emptyColor = Color(palette.color(CellLevel.EMPTY, darkTheme)).copy(alpha = 0.45f)
+    val textStyle = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val textMeasurer = rememberTextMeasurer()
+    val locale = Locale.getDefault()
     val markedCount = cells.count { !it.isFuture && it.level != CellLevel.EMPTY }
     val totalCount = cells.count { !it.isFuture }
     val description = stringResource(R.string.stat_description, markedCount, totalCount)
     val clickHandler by rememberUpdatedState(onDayClick)
 
+    val side = cellPx * 0.9f
+    val cornerRadius = CornerRadius(side * 0.18f)
+
     Row(modifier = modifier.horizontalScroll(rememberScrollState())) {
         Canvas(
             modifier = Modifier
-                .size(CELL_SIZE * GRID_COLUMNS, CELL_SIZE * 7)
+                .size(CELL_SIZE * GRID_COLUMNS, CELL_SIZE * 7 + LABEL_ROW)
                 .semantics { contentDescription = description }
                 .pointerInput(cells) {
                     detectTapGestures { offset ->
@@ -240,22 +308,38 @@ fun YearGrid(
                     }
                 },
         ) {
-            cells.forEachIndexed { index, cell ->
+            cells.forEachIndexed { index, cellData ->
                 val col = index / 7
                 val row = index % 7
-                val center = androidx.compose.ui.geometry.Offset(
-                    col * cellPx + cellPx / 2f,
-                    row * cellPx + cellPx / 2f,
+                val left = col * cellPx + (cellPx - side) / 2f
+                val top = row * cellPx + (cellPx - side) / 2f
+                val fillColor = if (cellData.isFuture) emptyColor else Color(palette.color(cellData.level, darkTheme))
+                drawRoundRect(
+                    color = fillColor,
+                    topLeft = Offset(left, top),
+                    size = Size(side, side),
+                    cornerRadius = cornerRadius,
                 )
-                val fillColor = if (cell.isFuture) emptyColor else Color(palette.color(cell.level, darkTheme))
-                drawCircle(color = fillColor, radius = cellPx * 0.32f, center = center)
-                if (cell.isToday(today)) {
-                    drawCircle(
+                if (cellData.isToday(today)) {
+                    val outlineSide = cellPx * 0.98f
+                    val inset = (cellPx - outlineSide) / 2f
+                    drawRoundRect(
                         color = ringColor,
-                        radius = cellPx * 0.44f,
-                        center = center,
-                        style = Stroke(width = cellPx * 0.09f),
+                        topLeft = Offset(col * cellPx + inset, row * cellPx + inset),
+                        size = Size(outlineSide, outlineSide),
+                        cornerRadius = CornerRadius(outlineSide * 0.18f),
+                        style = Stroke(width = cellPx * 0.07f),
                     )
+                }
+            }
+            for (col in 1 until GRID_COLUMNS) {
+                val cellDate = cells[col * 7].date
+                val prevDate = cells[(col - 1) * 7].date
+                if (cellDate.month != prevDate.month) {
+                    val name = cellDate.month.getDisplayName(java.time.format.TextStyle.SHORT, locale)
+                    val measured = textMeasurer.measure(name, textStyle, maxLines = 1)
+                    val x = (col * cellPx + cellPx / 2f - measured.size.width / 2f).coerceAtLeast(0f)
+                    drawText(measured, topLeft = Offset(x, 7 * cellPx + labelPx * 0.15f))
                 }
             }
         }

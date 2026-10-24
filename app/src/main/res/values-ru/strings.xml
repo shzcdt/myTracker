@@ -46,6 +46,17 @@
     <string name="stat_description">Отмечено %1$d из %2$d последних дней</string>
     <string name="deleted_habit_message">Привычка больше не существует</string>
 
+    <string name="stat_active">Активных дней: %1$d</string>
+    <string name="stat_max_streak">Макс. серия: %1$d</string>
+    <string name="stat_streak">Серия: %1$d</string>
+    <string name="stat_total_value">Сумма: %1$s</string>
+    <plurals name="stat_days_in_year">
+        <item quantity="one">%1$d день за последний год</item>
+        <item quantity="few">%1$d дня за последний год</item>
+        <item quantity="many">%1$d дней за последний год</item>
+        <item quantity="other">%1$d дней за последний год</item>
+    </plurals>
+
     <string name="navigate_back">Назад</string>
     <string name="cd_more">Ещё</string>
     <string name="ok">ОК</string>
