@@ -4,8 +4,12 @@ import android.graphics.Bitmap
 import com.daygrid.app.data.model.Habit
 import com.daygrid.app.data.model.HabitType
 import com.daygrid.app.domain.DayCell
+import com.daygrid.app.domain.GridCalculator
 import com.daygrid.app.domain.Palettes
 import com.daygrid.app.domain.buildDayCells
+import com.daygrid.app.domain.columnX
+import com.daygrid.app.domain.monthSections
+import com.daygrid.app.domain.totalWidthUnits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,12 +58,15 @@ class GridBitmapRendererTest {
 
     /** Cell centers computed the same way as the renderer for pixel asserts. */
     private fun centerOf(index: Int): Pair<Int, Int> {
+        val starts = List(columns) { GridCalculator.cells(today, columns, DayOfWeek.MONDAY)[it * 7] }
+        val sections = monthSections(starts)
+        val totalUnits = totalWidthUnits(sections)
         val labelStrip = height * GridBitmapRenderer.MONTH_LABEL_SHARE
         val gridHeight = height - labelStrip
-        val cell = min(width.toFloat() / columns, gridHeight / 7f)
-        val originX = (width - cell * columns) / 2f
+        val cell = min(width / totalUnits, gridHeight / 7f)
+        val originX = (width - totalUnits * cell) / 2f
         val originY = (gridHeight - cell * 7f) / 2f
-        val cx = originX + (index / 7) * cell + cell / 2f
+        val cx = originX + columnX(index / 7, sections) * cell + cell / 2f
         val cy = originY + (index % 7) * cell + cell / 2f
         return cx.toInt() to cy.toInt()
     }

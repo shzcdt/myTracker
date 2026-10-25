@@ -47,14 +47,14 @@ class GridCalculatorTest {
     }
 
     @Test
-    fun `columnsFor fills the widget height and clamps to bounds`() {
-        // standard 4x2 widget: cell = 420/7 = 60px, fits 15 columns
-        assertEquals(15, GridCalculator.columnsFor(950, 420))
-        // wide short widget: more weeks than the max -> capped at 53
-        assertEquals(53, GridCalculator.columnsFor(2000, 200))
-        // tiny widget: fewer than the minimum -> clamped to 12
-        assertEquals(12, GridCalculator.columnsFor(100, 100))
-        // degenerate zero height -> max columns
-        assertEquals(53, GridCalculator.columnsFor(1000, 0))
+    fun `fitColumns fills the height and respects section gaps`() {
+        val fdow = DayOfWeek.MONDAY
+        // cell = 100; 19 weeks starting Mon Jun 8 span Jun..Oct (5 sections):
+        // units = 19 + 4*1.5 = 25 -> exactly 2500px fits
+        assertEquals(19, GridCalculator.fitColumns(today, 2500, 700, fdow))
+        // 1500px: even 12 columns (4 sections -> 16.5 units = 1650px) do not fit -> clamped to minimum
+        assertEquals(12, GridCalculator.fitColumns(today, 1500, 700, fdow))
+        // degenerate height -> max columns
+        assertEquals(53, GridCalculator.fitColumns(today, 1000, 0, fdow))
     }
 }

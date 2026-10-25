@@ -94,7 +94,7 @@ class WidgetUpdater @Inject constructor(
         val today = timeProvider.today()
         val (widthPx, heightPx) = widgetSizePx(widgetId)
         val labelStrip = (heightPx * GridBitmapRenderer.MONTH_LABEL_SHARE).toInt()
-        val columns = GridCalculator.columnsFor(widthPx, (heightPx - labelStrip).coerceAtLeast(1))
+        val columns = GridCalculator.fitColumns(today, widthPx, (heightPx - labelStrip).coerceAtLeast(1), firstDayOfWeek())
         val cells = buildDayCells(habit, entries, today, firstDayOfWeek(), columns)
 
         val bitmap = renderer.render(

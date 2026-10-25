@@ -24,12 +24,29 @@ object GridCalculator {
 
     /**
      * Column count that fills the widget area: cell size is height/7 so all rows
-     * are visible, then as many weekly columns as the width fits (12..53).
+     * are visible, then as many weekly columns as the width fits once month
+     * section gaps are accounted for (12..53).
      */
-    fun columnsFor(widthPx: Int, heightPx: Int, minColumns: Int = 12, maxColumns: Int = 53): Int {
+    fun fitColumns(
+        today: LocalDate,
+        widthPx: Int,
+        heightPx: Int,
+        firstDayOfWeek: DayOfWeek,
+        minColumns: Int = 12,
+        maxColumns: Int = 53,
+        gapUnits: Float = DEFAULT_GAP_UNITS,
+    ): Int {
         val cellFromHeight = heightPx / 7f
-        val fit = if (cellFromHeight > 0f) (widthPx / cellFromHeight).toInt() else maxColumns
-        return fit.coerceIn(minColumns, maxColumns)
+        if (cellFromHeight <= 0f) return maxColumns
+        var columns = maxColumns
+        while (columns > minColumns) {
+            val start = windowStart(today, columns, firstDayOfWeek)
+            val starts = (0 until columns).map { start.plusDays(it * 7L) }
+            val widthUnits = totalWidthUnits(monthSections(starts), gapUnits)
+            if (widthUnits * cellFromHeight <= widthPx) return columns
+            columns--
+        }
+        return minColumns
     }
 }
 

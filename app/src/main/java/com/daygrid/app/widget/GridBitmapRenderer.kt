@@ -5,6 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import com.daygrid.app.domain.CellLevel
 import com.daygrid.app.domain.DayCell
+import com.daygrid.app.domain.DEFAULT_GAP_UNITS
+import com.daygrid.app.domain.columnX
+import com.daygrid.app.domain.monthSections
+import com.daygrid.app.domain.totalWidthUnits
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -12,10 +16,10 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Draws the habit grid into a single transparent ARGB_8888 bitmap: rounded
- * squares, today outline and short month labels under the columns, so the
- * widget is one ImageView and never hits RemoteViews list/binder limits.
- * The scrim behind the grid lives on the widget layout background.
+ * Draws the habit grid into a single transparent ARGB_8888 bitmap: month
+ * sections of rounded squares separated by gaps, today outline and a short
+ * month label centered under each section. One ImageView, no RemoteViews
+ * lists; the scrim lives on the widget layout background.
  */
 class GridBitmapRenderer {
 
@@ -38,14 +42,14 @@ class GridBitmapRenderer {
             h = (h * scale).toInt().coerceAtLeast(1)
         }
 
+        val columns = (cells.size / 7).coerceAtLeast(1)
+        val sections = monthSections(List(columns) { cells[it * 7].date })
+        val totalUnits = totalWidthUnits(sections, DEFAULT_GAP_UNITS)
         val labelStrip = h * MONTH_LABEL_SHARE
         val gridHeight = h - labelStrip
-        val columns = (cells.size / 7).coerceAtLeast(1)
-        val cell = min(w.toFloat() / columns, gridHeight / 7f)
-        val gridWidth = cell * columns
-        val gridBottom = cell * 7f
-        val originX = (w - gridWidth) / 2f
-        val originY = (gridHeight - gridBottom) / 2f
+        val cell = min(w / totalUnits, gridHeight / 7f)
+        val originX = (w - totalUnits * cell) / 2f
+        val originY = (gridHeight - cell * 7f) / 2f
 
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -55,7 +59,7 @@ class GridBitmapRenderer {
         cells.forEachIndexed { index, cellData ->
             val col = index / 7
             val row = index % 7
-            val cx = originX + col * cell + cell / 2f
+            val cx = originX + columnX(col, sections, DEFAULT_GAP_UNITS) * cell + cell / 2f
             val cy = originY + row * cell + cell / 2f
 
             paint.style = Paint.Style.FILL
@@ -80,38 +84,36 @@ class GridBitmapRenderer {
             }
         }
 
-        drawMonthLabels(canvas, cells, w, cell, originX, gridBottom, labelStrip, labelColor, locale)
+        drawSectionLabels(canvas, sections, w, cell, originX, gridHeight, labelStrip, labelColor, locale)
         return bitmap
     }
 
-    /** Short month name under the first column of each new month; column 0 is partial, skip it. */
-    private fun drawMonthLabels(
+    /** Short month name centered under each month section. */
+    private fun drawSectionLabels(
         canvas: Canvas,
-        cells: List<DayCell>,
+        sections: List<com.daygrid.app.domain.MonthSection>,
         widthPx: Int,
         cell: Float,
         originX: Float,
-        gridBottom: Float,
+        gridHeight: Float,
         labelStrip: Float,
         labelColor: Int,
         locale: Locale,
     ) {
-        val columns = cells.size / 7
         val fontSize = min(labelStrip * 0.8f, cell * 0.55f)
-        if (fontSize < MIN_LABEL_FONT_PX || columns < 2) return
+        if (fontSize < MIN_LABEL_FONT_PX || sections.isEmpty()) return
 
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = labelColor
             textSize = fontSize
         }
-        val baseline = gridBottom + labelStrip * 0.75f
-        for (col in 1 until columns) {
-            val date = cells[col * 7].date
-            val prev = cells[(col - 1) * 7].date
-            if (date.month == prev.month) continue
-            val name = date.month.getDisplayName(TextStyle.SHORT, locale)
+        val baseline = gridHeight + labelStrip * 0.75f
+        sections.forEach { section ->
+            val name = section.month.month.getDisplayName(TextStyle.SHORT, locale)
             val textWidth = textPaint.measureText(name)
-            val x = (originX + col * cell + cell / 2f - textWidth / 2f)
+            val centerUnits = (columnX(section.firstCol, sections, DEFAULT_GAP_UNITS) +
+                columnX(section.lastCol, sections, DEFAULT_GAP_UNITS) + 1f) / 2f
+            val x = (originX + centerUnits * cell - textWidth / 2f)
                 .coerceIn(0f, (widthPx - textWidth).coerceAtLeast(0f))
             canvas.drawText(name, x, baseline, textPaint)
         }
