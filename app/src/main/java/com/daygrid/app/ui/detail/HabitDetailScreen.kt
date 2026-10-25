@@ -63,9 +63,11 @@ import com.daygrid.app.domain.HabitStats
 import com.daygrid.app.domain.HabitStatsCalculator
 import com.daygrid.app.domain.Palettes
 import com.daygrid.app.domain.buildDayCells
-import com.daygrid.app.domain.columnX
+import com.daygrid.app.domain.cellXUnits
 import com.daygrid.app.domain.firstDayOfWeek
 import com.daygrid.app.domain.monthSections
+import com.daygrid.app.domain.sectionStartUnits
+import com.daygrid.app.domain.sectionWidthUnits
 import com.daygrid.app.domain.totalWidthUnits
 import com.daygrid.app.ui.components.ValueDialog
 import java.time.LocalDate
@@ -294,11 +296,8 @@ fun YearGrid(
     val description = stringResource(R.string.stat_description, markedCount, totalCount)
     val clickHandler by rememberUpdatedState(onDayClick)
 
-    val sections = remember(cells) {
-        monthSections(cells.filterIndexed { index, _ -> index % 7 == 0 }.map { it.date })
-    }
+    val sections = remember(cells) { monthSections(cells.map { it.date }) }
     val totalUnits = totalWidthUnits(sections)
-    val colXs = remember(sections) { FloatArray(cells.size / 7) { columnX(it, sections) } }
     val side = cellPx * 0.9f
     val cornerRadius = CornerRadius(side * 0.18f)
 
@@ -309,20 +308,29 @@ fun YearGrid(
                 .semantics { contentDescription = description }
                 .pointerInput(cells) {
                     detectTapGestures { offset ->
-                        var col = 0
-                        for (i in colXs.indices) {
-                            if (colXs[i] * cellPx <= offset.x) col = i
-                        }
                         val row = (offset.y / cellPx).toInt().coerceIn(0, 6)
-                        val cell = cells[col * 7 + row]
-                        if (!cell.isFuture) clickHandler(cell.date)
+                        var globalCol = -1
+                        for ((i, section) in sections.withIndex()) {
+                            val startPx = sectionStartUnits(sections, i) * cellPx
+                            val endPx = startPx + section.weeks.size * cellPx
+                            if (offset.x < endPx) {
+                                val local = ((offset.x - startPx) / cellPx).toInt()
+                                    .coerceIn(0, section.weeks.size - 1)
+                                globalCol = section.weeks[local]
+                                break
+                            }
+                        }
+                        if (globalCol >= 0) {
+                            val cell = cells[globalCol * 7 + row]
+                            if (!cell.isFuture) clickHandler(cell.date)
+                        }
                     }
                 },
         ) {
             cells.forEachIndexed { index, cellData ->
-                val col = index / 7
                 val row = index % 7
-                val left = colXs[col] * cellPx + (cellPx - side) / 2f
+                val xUnits = cellXUnits(sections, index / 7, cellData.date) ?: 0f
+                val left = xUnits * cellPx + (cellPx - side) / 2f
                 val top = row * cellPx + (cellPx - side) / 2f
                 val fillColor = if (cellData.isFuture) emptyColor else Color(palette.color(cellData.level, darkTheme))
                 drawRoundRect(
@@ -336,7 +344,7 @@ fun YearGrid(
                     val inset = (cellPx - outlineSide) / 2f
                     drawRoundRect(
                         color = ringColor,
-                        topLeft = Offset(colXs[col] * cellPx + inset, row * cellPx + inset),
+                        topLeft = Offset(xUnits * cellPx + inset, row * cellPx + inset),
                         size = Size(outlineSide, outlineSide),
                         cornerRadius = CornerRadius(outlineSide * 0.18f),
                         style = Stroke(width = cellPx * 0.07f),
@@ -346,7 +354,8 @@ fun YearGrid(
             sections.forEach { section ->
                 val name = section.month.month.getDisplayName(java.time.format.TextStyle.SHORT, locale)
                 val measured = textMeasurer.measure(name, textStyle, maxLines = 1)
-                val centerXUnits = (columnX(section.firstCol, sections) + columnX(section.lastCol, sections) + 1f) / 2f
+                val centerXUnits = sectionStartUnits(sections, sections.indexOf(section)) +
+                    sectionWidthUnits(section) / 2f
                 drawText(
                     measured,
                     topLeft = Offset(

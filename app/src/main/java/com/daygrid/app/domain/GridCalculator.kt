@@ -41,8 +41,8 @@ object GridCalculator {
         var columns = maxColumns
         while (columns > minColumns) {
             val start = windowStart(today, columns, firstDayOfWeek)
-            val starts = (0 until columns).map { start.plusDays(it * 7L) }
-            val widthUnits = totalWidthUnits(monthSections(starts), gapUnits)
+            val allDates = List(columns * 7) { start.plusDays(it.toLong()) }
+            val widthUnits = totalWidthUnits(monthSections(allDates), gapUnits)
             if (widthUnits * cellFromHeight <= widthPx) return columns
             columns--
         }

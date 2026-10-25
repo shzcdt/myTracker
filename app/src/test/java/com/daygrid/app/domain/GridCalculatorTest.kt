@@ -49,9 +49,9 @@ class GridCalculatorTest {
     @Test
     fun `fitColumns fills the height and respects section gaps`() {
         val fdow = DayOfWeek.MONDAY
-        // cell = 100; 19 weeks starting Mon Jun 8 span Jun..Oct (5 sections):
-        // units = 19 + 4*1.5 = 25 -> exactly 2500px fits
-        assertEquals(19, GridCalculator.fitColumns(today, 2500, 700, fdow))
+        // cell = 100; 15 weeks starting Mon Jul 6: boundary weeks belong to two months at once,
+        // so section widths are Jul 4 + Aug 6 + Sep 5 + Oct 4 = 19 cells + 3 gaps = 23.5 -> 2350px fits
+        assertEquals(15, GridCalculator.fitColumns(today, 2500, 700, fdow))
         // 1500px: even 12 columns (4 sections -> 16.5 units = 1650px) do not fit -> clamped to minimum
         assertEquals(12, GridCalculator.fitColumns(today, 1500, 700, fdow))
         // degenerate height -> max columns

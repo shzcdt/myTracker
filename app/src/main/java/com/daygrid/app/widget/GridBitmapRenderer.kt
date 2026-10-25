@@ -6,8 +6,11 @@ import android.graphics.Paint
 import com.daygrid.app.domain.CellLevel
 import com.daygrid.app.domain.DayCell
 import com.daygrid.app.domain.DEFAULT_GAP_UNITS
-import com.daygrid.app.domain.columnX
+import com.daygrid.app.domain.MonthSection
+import com.daygrid.app.domain.cellXUnits
 import com.daygrid.app.domain.monthSections
+import com.daygrid.app.domain.sectionStartUnits
+import com.daygrid.app.domain.sectionWidthUnits
 import com.daygrid.app.domain.totalWidthUnits
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -43,7 +46,7 @@ class GridBitmapRenderer {
         }
 
         val columns = (cells.size / 7).coerceAtLeast(1)
-        val sections = monthSections(List(columns) { cells[it * 7].date })
+        val sections = monthSections(cells.map { it.date })
         val totalUnits = totalWidthUnits(sections, DEFAULT_GAP_UNITS)
         val labelStrip = h * MONTH_LABEL_SHARE
         val gridHeight = h - labelStrip
@@ -57,9 +60,9 @@ class GridBitmapRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val cornerRadius = cell * SQUARE_RATIO * CORNER_RATIO
         cells.forEachIndexed { index, cellData ->
-            val col = index / 7
             val row = index % 7
-            val cx = originX + columnX(col, sections, DEFAULT_GAP_UNITS) * cell + cell / 2f
+            val xUnits = cellXUnits(sections, index / 7, cellData.date, DEFAULT_GAP_UNITS) ?: 0f
+            val cx = originX + xUnits * cell + cell / 2f
             val cy = originY + row * cell + cell / 2f
 
             paint.style = Paint.Style.FILL
@@ -111,8 +114,8 @@ class GridBitmapRenderer {
         sections.forEach { section ->
             val name = section.month.month.getDisplayName(TextStyle.SHORT, locale)
             val textWidth = textPaint.measureText(name)
-            val centerUnits = (columnX(section.firstCol, sections, DEFAULT_GAP_UNITS) +
-                columnX(section.lastCol, sections, DEFAULT_GAP_UNITS) + 1f) / 2f
+            val centerUnits = sectionStartUnits(sections, sections.indexOf(section), DEFAULT_GAP_UNITS) +
+                sectionWidthUnits(section) / 2f
             val x = (originX + centerUnits * cell - textWidth / 2f)
                 .coerceIn(0f, (widthPx - textWidth).coerceAtLeast(0f))
             canvas.drawText(name, x, baseline, textPaint)
