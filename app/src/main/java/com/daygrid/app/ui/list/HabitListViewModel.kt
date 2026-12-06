@@ -70,6 +70,13 @@ class HabitListViewModel @Inject constructor(
         viewModelScope.launch { repository.setEntry(habit.id, day.toEpochDay(), value) }
     }
 
+    /** Quick-add control: adds [Habit.effectiveQuickStep] to today's value. */
+    fun quickAdd(habit: Habit) {
+        if (habit.type != HabitType.QUANTITATIVE) return
+        val current = recentEntries.value[habit.id]?.get(today.value.toEpochDay()) ?: 0.0
+        setValue(habit, today.value, current + habit.effectiveQuickStep())
+    }
+
     fun setArchived(habit: Habit, archived: Boolean) {
         viewModelScope.launch { repository.setArchived(habit.id, archived) }
     }

@@ -61,4 +61,24 @@
     <string name="navigate_back">Назад</string>
     <string name="cd_more">Ещё</string>
     <string name="ok">ОК</string>
+
+    <!-- v0.2 redesign -->
+    <string name="tab_today">Сегодня</string>
+    <string name="tab_habits">Привычки</string>
+    <string name="habits_title">Привычки</string>
+    <string name="add_habit">Добавить</string>
+    <string name="active_section">Активные</string>
+    <string name="marked">Отмечено</string>
+    <string name="quick_add_cd">Быстрое добавление</string>
+    <string name="day_progress">%1$d из %2$d привычек</string>
+    <string name="subtitle_daily">Ежедневно</string>
+    <string name="subtitle_goal">Цель %1$s в день</string>
+    <string name="more_habits">…ещё %1$d</string>
+    <string name="icon">Иконка</string>
+    <string name="view_mode_month">Месяц</string>
+    <string name="view_mode_year">Год</string>
+    <string name="month_active_days">%1$d активных дней</string>
+    <string name="mark">Отметить</string>
+    <string name="done">Готово</string>
+    <string name="today_chip">Сегодня</string>
 </resources>

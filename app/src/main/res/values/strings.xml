@@ -59,4 +59,24 @@
     <string name="navigate_back">Back</string>
     <string name="cd_more">More options</string>
     <string name="ok">OK</string>
+
+    <!-- v0.2 redesign -->
+    <string name="tab_today">Today</string>
+    <string name="tab_habits">Habits</string>
+    <string name="habits_title">Habits</string>
+    <string name="add_habit">Add</string>
+    <string name="active_section">Active</string>
+    <string name="marked">Marked</string>
+    <string name="quick_add_cd">Quick add</string>
+    <string name="day_progress">%1$d of %2$d habits</string>
+    <string name="subtitle_daily">Every day</string>
+    <string name="subtitle_goal">Goal %1$s per day</string>
+    <string name="more_habits">…and %1$d more</string>
+    <string name="icon">Icon</string>
+    <string name="view_mode_month">Month</string>
+    <string name="view_mode_year">Year</string>
+    <string name="month_active_days">%1$d active days</string>
+    <string name="mark">Mark</string>
+    <string name="done">Done</string>
+    <string name="today_chip">Today</string>
 </resources>
