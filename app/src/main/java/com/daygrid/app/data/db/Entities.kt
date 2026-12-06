@@ -16,6 +16,8 @@ data class HabitEntity(
     val dailyGoal: Double?,
     val archived: Boolean = false,
     val createdAt: Long,
+    val iconId: String = Habit.DEFAULT_ICON_ID,
+    val quickStep: Double? = null,
 )
 
 @Entity(
@@ -44,4 +46,6 @@ fun HabitEntity.toDomain() = Habit(
     colorSchemeId = colorSchemeId,
     dailyGoal = dailyGoal,
     archived = archived,
+    iconId = iconId,
+    quickStep = quickStep,
 )

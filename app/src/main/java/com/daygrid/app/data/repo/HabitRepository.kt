@@ -56,10 +56,15 @@ class HabitRepository @Inject constructor(
         type: HabitType,
         colorSchemeId: String,
         dailyGoal: Double?,
+        iconId: String = Habit.DEFAULT_ICON_ID,
+        quickStep: Double? = null,
     ): Long {
         require(name.isNotBlank()) { "Habit name must not be blank" }
-        require(type != HabitType.QUANTITATIVE || (dailyGoal != null && dailyGoal > 0.0)) {
-            "QUANTITATIVE habit requires a positive daily goal"
+        require(type != HabitType.QUANTITATIVE || (dailyGoal != null && dailyGoal > 0.0 && dailyGoal.isFinite())) {
+            "QUANTITATIVE habit requires a positive finite daily goal"
+        }
+        require(quickStep == null || (quickStep > 0.0 && quickStep.isFinite())) {
+            "Quick step must be a positive finite number"
         }
         val existing = if (id != 0L) habitDao.byId(id) else null
         val entity = HabitEntity(
@@ -70,6 +75,8 @@ class HabitRepository @Inject constructor(
             dailyGoal = dailyGoal,
             archived = existing?.archived ?: false,
             createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+            iconId = iconId.ifBlank { Habit.DEFAULT_ICON_ID },
+            quickStep = quickStep,
         )
         val savedId = habitDao.upsert(entity)
         _mutations.emit(if (id == 0L) savedId else id)
@@ -78,6 +85,9 @@ class HabitRepository @Inject constructor(
 
     suspend fun setEntry(habitId: Long, epochDay: Long, value: Double?) {
         require(epochDay <= timeProvider.today().toEpochDay()) { "Cannot write entries for future days" }
+        require(value == null || (value > 0.0 && value.isFinite())) {
+            "Entry value must be a positive finite number"
+        }
         if (value == null || value <= 0.0) {
             entryDao.delete(habitId, epochDay)
         } else {

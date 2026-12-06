@@ -22,7 +22,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "daygrid.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "daygrid.db")
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
+            .build()
 
     @Provides
     fun provideHabitDao(db: AppDatabase): HabitDao = db.habitDao()
