@@ -20,6 +20,8 @@ data class HabitEditState(
     val type: HabitType = HabitType.BOOLEAN,
     val paletteId: String = Palettes.DEFAULT.id,
     val goal: String = "",
+    val iconId: String = com.daygrid.app.data.model.Habit.DEFAULT_ICON_ID,
+    val quickStep: Double? = null,
     val loaded: Boolean = false,
     val nameError: Boolean = false,
     val goalError: Boolean = false,
@@ -51,6 +53,8 @@ class HabitEditViewModel @Inject constructor(
                         type = habit.type,
                         paletteId = habit.colorSchemeId,
                         goal = habit.dailyGoal?.let { formatDouble(it) } ?: "",
+                        iconId = habit.iconId,
+                        quickStep = habit.quickStep,
                         loaded = true,
                     )
                 }
@@ -68,6 +72,10 @@ class HabitEditViewModel @Inject constructor(
 
     fun onPalette(value: String) {
         state = state.copy(paletteId = value)
+    }
+
+    fun onIcon(value: String) {
+        state = state.copy(iconId = value)
     }
 
     fun onGoal(value: String) {
@@ -93,6 +101,8 @@ class HabitEditViewModel @Inject constructor(
                 type = state.type,
                 colorSchemeId = state.paletteId,
                 dailyGoal = goal,
+                iconId = state.iconId,
+                quickStep = state.quickStep,
             )
             onDone()
         }
