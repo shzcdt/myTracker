@@ -81,4 +81,6 @@
     <string name="mark">Отметить</string>
     <string name="done">Готово</string>
     <string name="today_chip">Сегодня</string>
+    <string name="month_year_title">%1$s %2$d</string>
+    <string name="view_mode_cd">Просмотр: месяц или год</string>
 </resources>

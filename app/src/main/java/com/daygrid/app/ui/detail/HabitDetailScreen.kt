@@ -1,6 +1,8 @@
 package com.daygrid.app.ui.detail
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -107,6 +111,9 @@ fun HabitDetailScreen(
     }
 
     var dialogDate by remember { mutableStateOf<LocalDate?>(null) }
+    var viewMode by remember { mutableStateOf(DetailViewMode.MONTH) }
+    var shownMonth by remember { mutableStateOf(java.time.YearMonth.from(today)) }
+    var selectedDate by remember { mutableStateOf(today) }
     val backLabel = stringResource(R.string.navigate_back)
     val editLabel = stringResource(R.string.edit_habit)
 
@@ -162,21 +169,66 @@ fun HabitDetailScreen(
                         )
                     }
                     StatsCard(habit = currentHabit, stats = stats)
-                    YearGrid(
-                        cells = cells,
-                        habit = currentHabit,
-                        today = today,
-                        darkTheme = isSystemInDarkTheme(),
-                        onDayClick = { date ->
-                            if (currentHabit.archived) return@YearGrid
-                            if (currentHabit.type == HabitType.BOOLEAN) {
-                                val marked = entries.containsKey(date.toEpochDay())
-                                viewModel.setEntry(date, if (marked) null else 1.0)
-                            } else {
-                                dialogDate = date
-                            }
-                        },
+
+                    // v0.2: Month / Year switch above the calendar views.
+                    SegmentedViewSwitch(
+                        monthMode = viewMode == DetailViewMode.MONTH,
+                        onMonth = { viewMode = DetailViewMode.MONTH },
+                        onYear = { viewMode = DetailViewMode.YEAR },
                     )
+
+                    when (viewMode) {
+                        DetailViewMode.MONTH -> {
+                            val markedDays = remember(entries, shownMonth) {
+                                entries.keys
+                                    .map(LocalDate::ofEpochDay)
+                                    .filter { java.time.YearMonth.from(it) == shownMonth }
+                                    .mapTo(mutableSetOf()) { it.toEpochDay() }
+                            }
+                            val monthActiveDays = markedDays.size
+                            MonthCalendar(
+                                month = shownMonth,
+                                selected = selectedDate,
+                                today = today,
+                                markedEpochDays = markedDays,
+                                firstDayOfWeekValue = firstDayOfWeek().value,
+                                onSelectMonth = { shownMonth = it },
+                                onSelect = { selectedDate = it },
+                            )
+                            Text(
+                                stringResource(R.string.month_active_days, monthActiveDays),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            SelectedDayBar(
+                                date = selectedDate,
+                                today = today,
+                                habit = currentHabit,
+                                entries = entries,
+                                onToggleBoolean = {
+                                    val marked = entries.containsKey(selectedDate.toEpochDay())
+                                    viewModel.setEntry(selectedDate, if (marked) null else 1.0)
+                                },
+                                onEditValue = { dialogDate = selectedDate },
+                            )
+                        }
+                        DetailViewMode.YEAR -> YearGrid(
+                            cells = cells,
+                            habit = currentHabit,
+                            today = today,
+                            darkTheme = isSystemInDarkTheme(),
+                            onDayClick = { date ->
+                                if (currentHabit.archived) return@YearGrid
+                                selectedDate = date
+                                if (currentHabit.type == HabitType.BOOLEAN) {
+                                    val marked = entries.containsKey(date.toEpochDay())
+                                    viewModel.setEntry(date, if (marked) null else 1.0)
+                                } else {
+                                    dialogDate = date
+                                }
+                            },
+                        )
+                    }
                 }
             }
             notFound -> {
@@ -204,6 +256,105 @@ fun HabitDetailScreen(
             },
             onDismiss = { dialogDate = null },
         )
+    }
+}
+
+private enum class DetailViewMode { MONTH, YEAR }
+
+/** v0.2 segmented switch between the month calendar and the year grid. */
+@Composable
+private fun SegmentedViewSwitch(
+    monthMode: Boolean,
+    onMonth: () -> Unit,
+    onYear: () -> Unit,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(4.dp),
+    ) {
+        SegmentedItem(
+            label = stringResource(R.string.view_mode_month),
+            selected = monthMode,
+            onClick = onMonth,
+            modifier = Modifier.weight(1f),
+        )
+        SegmentedItem(
+            label = stringResource(R.string.view_mode_year),
+            selected = !monthMode,
+            onClick = onYear,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun SegmentedItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** v0.2 bottom bar for the day selected in the month calendar. */
+@Composable
+private fun SelectedDayBar(
+    date: LocalDate,
+    today: LocalDate,
+    habit: Habit,
+    entries: Map<Long, Double>,
+    onToggleBoolean: () -> Unit,
+    onEditValue: () -> Unit,
+) {
+    val marked = entries.containsKey(date.toEpochDay())
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(date.dayOfMonth.toString() + " " + date.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()).replaceFirstChar { it.uppercaseChar() },
+                    style = MaterialTheme.typography.titleMedium)
+                if (date == today) {
+                    Text(
+                        stringResource(R.string.today_chip),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (date > today) {
+                // future days are not markable
+            } else {
+                Button(onClick = {
+                    when (habit.type) {
+                        HabitType.BOOLEAN -> onToggleBoolean()
+                        HabitType.QUANTITATIVE -> onEditValue()
+                    }
+                }) {
+                    Text(
+                        when {
+                            habit.type == HabitType.BOOLEAN && marked -> stringResource(R.string.unmark_today)
+                            else -> stringResource(R.string.mark)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
