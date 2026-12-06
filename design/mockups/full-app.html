@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Daygrid — полный макет приложения (для Figma)</title>
+<style>
+  :root{
+    --bg:#0b0e11; --screen:#101410; --surface:#181d18; --surface2:#1d241f;
+    --text:#e6edf3; --text2:#8b949e; --primary:#39d353; --danger:#f85149;
+    --empty:#21262d; --l1:#033a16; --l2:#196c2e; --l3:#2ea043; --l4:#39d353;
+    --field:#12171a; --border:#2a3038;
+  }
+  *{box-sizing:border-box; margin:0}
+  body{background:var(--bg); color:var(--text); font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+       padding:30px; display:flex; flex-direction:column; align-items:center; gap:14px}
+  h1{font-size:22px; font-weight:800}
+  .sub{color:var(--text2); font-size:13px; margin-top:-8px; text-align:center; line-height:1.5}
+  .screenlabel{width:352px; margin:34px 0 10px; font-size:15px; font-weight:700; color:var(--primary)}
+  .screenlabel span{display:block; font-size:12px; font-weight:400; color:var(--text2); margin-top:3px; line-height:1.45}
+  .row{display:flex; gap:34px; align-items:flex-start; flex-wrap:wrap; justify-content:center}
+  .phone{width:352px; height:640px; background:var(--screen); border:1px solid var(--border);
+         border-radius:26px; overflow:hidden; display:flex; flex-direction:column;
+         box-shadow:0 18px 50px rgba(0,0,0,.5); position:relative}
+  .topbar{display:flex; align-items:center; gap:10px; padding:12px 16px; font-size:16px; font-weight:600}
+  .topbar .back{color:var(--text2)} .topbar .spacer{flex:1} .topbar .act{color:var(--text2)}
+  .body{flex:1; padding:0 14px 14px; display:flex; flex-direction:column; gap:12px; overflow:hidden}
+  .card{background:var(--surface); border-radius:16px; padding:13px 14px}
+  .btn{background:#123b1e; color:var(--primary); font-size:13px; font-weight:600;
+       padding:8px 14px; border-radius:9px; white-space:nowrap}
+  .btn.gray{background:var(--surface2); color:var(--text)}
+  .muted{color:var(--text2)} .small{font-size:12px}
+  .stats-card{display:flex; justify-content:space-between; align-items:center}
+  .stats-card .big{font-size:16px; font-weight:700}
+  .stats-right{text-align:right; font-size:11.5px; color:var(--text2); line-height:1.6}
+  .stats-right .streak{color:var(--primary); font-weight:600}
+  .grid{overflow:hidden}
+  .section{display:flex; flex-direction:column; align-items:center}
+  .section .cols{display:flex; gap:4px}
+  .col{display:flex; flex-direction:column; gap:4px}
+  .cell{width:14px; height:14px; border-radius:4px; background:var(--empty)}
+  .cell.ph{visibility:hidden}
+  .cell.l1{background:var(--l1)} .cell.l2{background:var(--l2)}
+  .cell.l3{background:var(--l3)} .cell.l4{background:var(--l4)}
+  .cell.future{opacity:.22}
+  .cell.today{box-shadow:0 0 0 2px var(--text)}
+  .mlabel{font-size:12px; color:var(--text2); margin-top:8px; height:14px}
+  .fab{position:absolute; right:16px; bottom:18px; width:52px; height:52px; border-radius:16px;
+       background:var(--primary); color:#0e1610; font-size:26px; font-weight:700;
+       display:flex; align-items:center; justify-content:center; box-shadow:0 8px 22px rgba(57,211,83,.35)}
+  /* list */
+  .hcard{background:var(--surface); border-radius:16px; padding:12px 12px 12px 14px;
+         display:flex; align-items:center; gap:10px}
+  .hname{font-size:14px; font-weight:600; margin-bottom:8px}
+  .dots{display:flex; gap:3px}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--empty)}
+  .mark{width:38px; height:38px; border-radius:12px; background:var(--surface2);
+        display:flex; align-items:center; justify-content:center; color:var(--text2); font-size:16px}
+  .mark.on{color:var(--primary)}
+  .arch{padding:10px 14px; font-size:12px; color:var(--text2); font-weight:600}
+  /* form */
+  .field label{display:block; font-size:12px; font-weight:600; color:var(--text2); margin:0 0 6px}
+  .input{background:var(--field); border:1px solid var(--border); border-radius:10px;
+         padding:11px 12px; font-size:14px; color:var(--text)}
+  .input.err{border-color:var(--danger)}
+  .errtext{color:var(--danger); font-size:11px; margin-top:5px}
+  .radio{display:flex; align-items:center; gap:9px; font-size:14px}
+  .rdot{width:18px; height:18px; border-radius:50%; border:2px solid var(--text2); position:relative}
+  .rdot.on{border-color:var(--primary)} .rdot.on::after{content:''; position:absolute; inset:3px;
+       border-radius:50%; background:var(--primary)}
+  .swatches{display:flex; gap:8px}
+  .sw{border-radius:12px; padding:9px; display:flex; gap:3px}
+  .sw.on{background:#123b1e}
+  .sw .d{width:13px; height:13px; border-radius:4px}
+  .save{background:var(--primary); color:#0e1610; font-size:14px; font-weight:700;
+        text-align:center; padding:13px; border-radius:12px}
+  .linkbtn{font-size:13px; color:var(--text2)} .linkbtn.red{color:var(--danger); font-weight:600}
+  /* dialogs */
+  .dim{background:rgba(0,0,0,.55); padding:40px 26px; border-radius:26px}
+  .dialog{background:#1c2128; border-radius:16px; padding:18px; box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .dialog h3{font-size:15px; font-weight:700; margin-bottom:12px}
+  .drow{display:flex; justify-content:flex-end; gap:18px; margin-top:14px; font-size:13px; font-weight:600}
+  .drow .cancel{color:var(--text2)} .drow .ok{color:var(--primary)} .drow .del{color:var(--danger)}
+  /* configure */
+  .crow{display:flex; align-items:center; gap:12px}
+  .pdots{display:flex; gap:3px}
+  .pd{width:12px; height:12px; border-radius:4px}
+  /* widgets page */
+  .wallpaper{flex:1; position:relative; padding:20px 16px;
+    background:radial-gradient(120px 160px at 82% 12%, #4b3a6b 0%, transparent 70%),
+               radial-gradient(150px 200px at 12% 85%, #274a6d 0%, transparent 70%),
+               linear-gradient(160deg,#241f31 0%, #1a2130 60%, #131a24 100%)}
+  .widget{background:rgba(22,27,34,.72); border-radius:16px; padding:12px;
+          box-shadow:0 10px 30px rgba(0,0,0,.35); margin-bottom:14px}
+  .wname{font-size:12px; font-weight:700; margin-bottom:8px}
+  .wmsg{font-size:12px; color:var(--text2); text-align:center; padding:8px 4px}
+  .wcell{width:13px; height:13px; border-radius:4px; background:var(--empty)}
+  .hint{font-size:11px; color:var(--text2); text-align:center; margin-bottom:4px}
+</style>
+</head>
+<body>
+  <h1>Daygrid — полный макет приложения</h1>
+  <div class="sub">Все экраны и состояния, v0.1.5 · реальная палитра и алгоритм сетки · для импорта в Figma (html.to.design)</div>
+
+  <!-- 1. СПИСОК -->
+  <div class="screenlabel">1 · Главный экран — список<span>Карточки привычек с мини-сеткой 14 дней, отметка «сегодня» в один тап, FAB создания</span></div>
+  <div class="phone">
+    <div class="topbar">Daygrid</div>
+    <div class="body">
+      <div class="hcard">
+        <div style="flex:1"><div class="hname">gym</div><div class="dots" id="mini1"></div></div>
+        <div class="mark on">✓</div>
+        <div class="mark">⋮</div>
+      </div>
+      <div class="hcard">
+        <div style="flex:1"><div class="hname">deily</div><div class="dots" id="mini2"></div></div>
+        <div class="mark">+</div>
+        <div class="mark">⋮</div>
+      </div>
+      <div class="arch">Архив</div>
+      <div class="hcard">
+        <div style="flex:1"><div class="hname">read (в архиве)</div><div class="dots" id="mini3"></div></div>
+        <div class="mark">⋮</div>
+      </div>
+    </div>
+    <div class="fab">+</div>
+  </div>
+
+  <!-- 2. ПУСТОЕ СОСТОЯНИЕ -->
+  <div class="screenlabel">2 · Главный экран — первое открытие<span>Пустое состояние подсказывает первое действие</span></div>
+  <div class="phone">
+    <div class="topbar">Daygrid</div>
+    <div class="body" style="align-items:center; justify-content:center; gap:8px">
+      <div style="font-weight:600">Пока нет привычек</div>
+      <div class="small muted">Нажмите +, чтобы создать первую</div>
+    </div>
+    <div class="fab">+</div>
+  </div>
+
+  <!-- 3. ДЕТАЛИ -->
+  <div class="screenlabel">3 · Детали привычки — gym<span>Отметка «сегодня», статистика LeetCode-стиль, годовая сетка с месяц-секциями</span></div>
+  <div class="phone">
+    <div class="topbar"><span class="back">←</span> gym <span class="spacer"></span><span class="act">✎</span></div>
+    <div class="body">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center">
+        <div style="font-weight:600">Сегодня</div><div class="btn">Снять отметку</div>
+      </div>
+      <div class="card stats-card">
+        <div class="big">3 дня за последний год</div>
+        <div class="stats-right">Активных дней: 3<br>Макс. серия: 2<br><span class="streak">Серия: 2</span></div>
+      </div>
+      <div class="card grid" id="gDetail"></div>
+    </div>
+  </div>
+
+  <!-- 4. УДАЛЁННАЯ -->
+  <div class="screenlabel">4 · Детали — привычка удалена<span>Виджет ведёт сюда, если привычку удалили</span></div>
+  <div class="phone">
+    <div class="topbar"><span class="back">←</span> <span class="spacer"></span></div>
+    <div class="body" style="align-items:center; justify-content:center">
+      <div class="small muted">Привычка больше не существует</div>
+    </div>
+  </div>
+
+  <!-- 5. ДИАЛОГИ -->
+  <div class="screenlabel">5 · Диалоги<span>Слева — ввод значения (Количество), справа — подтверждение удаления</span></div>
+  <div class="row">
+    <div class="phone"><div class="dim">
+      <div class="dialog">
+        <h3>Введите значение</h3>
+        <div class="input">7.5</div>
+        <div class="small muted" style="margin-top:6px">Значение</div>
+        <div class="drow"><span class="cancel">Отмена</span><span class="ok">ОК</span></div>
+      </div>
+    </div></div>
+    <div class="phone"><div class="dim">
+      <div class="dialog">
+        <h3>Удалить привычку?</h3>
+        <div class="small muted">История отметок будет удалена.</div>
+        <div class="drow"><span class="cancel">Отмена</span><span class="del">Удалить</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- 6. СОЗДАНИЕ -->
+  <div class="screenlabel">6 · Создание привычки<span>Тип, палитра (5 схем), цель для количественных</span></div>
+  <div class="phone">
+    <div class="topbar">Новая привычка</div>
+    <div class="body">
+      <div class="field"><label>НАЗВАНИЕ</label><div class="input">Пить воду</div></div>
+      <div class="field"><label>ТИП</label>
+        <div style="display:flex; gap:22px">
+          <div class="radio"><div class="rdot"></div>Да / нет</div>
+          <div class="radio"><div class="rdot on"></div>Количество</div>
+        </div>
+      </div>
+      <div class="field"><label>ЦВЕТОВАЯ СХЕМА</label>
+        <div class="swatches">
+          <div class="sw"><div class="d" style="background:#9be9a8"></div><div class="d" style="background:#40c463"></div><div class="d" style="background:#216e39"></div></div>
+          <div class="sw"><div class="d" style="background:#9ecdf8"></div><div class="d" style="background:#4ba3f5"></div><div class="d" style="background:#1a5aa0"></div></div>
+          <div class="sw on"><div class="d" style="background:#fdc78c"></div><div class="d" style="background:#fb9b3c"></div><div class="d" style="background:#a85605"></div></div>
+          <div class="sw"><div class="d" style="background:#cbb4f6"></div><div class="d" style="background:#7d54d6"></div><div class="d" style="background:#5a34a6"></div></div>
+          <div class="sw"><div class="d" style="background:#f8b4ce"></div><div class="d" style="background:#d84f8a"></div><div class="d" style="background:#a72c62"></div></div>
+        </div>
+      </div>
+      <div class="field"><label>ЦЕЛЬ ЗА ДЕНЬ</label><div class="input">2</div></div>
+      <div class="save">Сохранить</div>
+    </div>
+  </div>
+
+  <!-- 7. РЕДАКТИРОВАНИЕ -->
+  <div class="screenlabel">7 · Редактирование<span>Те же поля с данными + архив и удаление</span></div>
+  <div class="phone">
+    <div class="topbar">Редактировать</div>
+    <div class="body">
+      <div class="field"><label>НАЗВАНИЕ</label><div class="input">gym</div></div>
+      <div class="field"><label>ТИП</label>
+        <div style="display:flex; gap:22px">
+          <div class="radio"><div class="rdot on"></div>Да / нет</div>
+          <div class="radio"><div class="rdot"></div>Количество</div>
+        </div>
+      </div>
+      <div class="field"><label>ЦВЕТОВАЯ СХЕМА</label>
+        <div class="swatches">
+          <div class="sw on"><div class="d" style="background:#9be9a8"></div><div class="d" style="background:#40c463"></div><div class="d" style="background:#216e39"></div></div>
+          <div class="sw"><div class="d" style="background:#9ecdf8"></div><div class="d" style="background:#4ba3f5"></div><div class="d" style="background:#1a5aa0"></div></div>
+          <div class="sw"><div class="d" style="background:#fdc78c"></div><div class="d" style="background:#fb9b3c"></div><div class="d" style="background:#a85605"></div></div>
+          <div class="sw"><div class="d" style="background:#cbb4f6"></div><div class="d" style="background:#7d54d6"></div><div class="d" style="background:#5a34a6"></div></div>
+          <div class="sw"><div class="d" style="background:#f8b4ce"></div><div class="d" style="background:#d84f8a"></div><div class="d" style="background:#a72c62"></div></div>
+        </div>
+      </div>
+      <div class="save">Сохранить</div>
+      <div style="display:flex; gap:22px"><span class="linkbtn">В архив</span><span class="linkbtn red">Удалить</span></div>
+    </div>
+  </div>
+
+  <!-- 8. CONFIGURE -->
+  <div class="screenlabel">8 · Configure — добавление виджета<span>Открывается лаунчером; тап по привычке привязывает виджет</span></div>
+  <div class="phone">
+    <div class="topbar">Выберите привычку</div>
+    <div class="body">
+      <div class="hcard crow">
+        <div class="pdots"><div class="pd" style="background:#9be9a8"></div><div class="pd" style="background:#40c463"></div><div class="pd" style="background:#30a14e"></div><div class="pd" style="background:#216e39"></div><div class="pd" style="background:#ebedf0"></div></div>
+        gym
+      </div>
+      <div class="hcard crow">
+        <div class="pdots"><div class="pd" style="background:#9ecdf8"></div><div class="pd" style="background:#4ba3f5"></div><div class="pd" style="background:#2b7cd3"></div><div class="pd" style="background:#1a5aa0"></div><div class="pd" style="background:#ebedf0"></div></div>
+        deily
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. ВИДЖЕТЫ -->
+  <div class="screenlabel">9 · Виджеты — четыре состояния<span>Норма · архив · удалена · не настроен; полупрозрачные, поверх обоев</span></div>
+  <div class="phone">
+    <div class="wallpaper">
+      <div class="hint">норма</div>
+      <div class="widget"><div class="wname">gym</div><div class="grid" id="gWidget"></div></div>
+      <div class="hint">архив</div>
+      <div class="widget"><div class="wname">read (в архиве)</div><div class="grid" id="gArch"></div></div>
+      <div class="hint">удалена · не настроен</div>
+      <div class="widget"><div class="wname"></div><div class="wmsg">Привычка удалена — нажмите, чтобы выбрать другую</div></div>
+      <div class="widget"><div class="wmsg">Нажмите, чтобы выбрать привычку</div></div>
+    </div>
+  </div>
+
+<script>
+const DAY = 86400000;
+function levelCell(c, marked, level, future, today){
+  if (marked) c.classList.add(level || 'l4');
+  if (future) c.classList.add('future');
+  if (today) c.classList.add('today');
+}
+function buildGrid(mountId, startISO, weeks, markedSet, todayOffset, cellPx){
+  const start = new Date(startISO + 'T00:00:00');
+  const days = [];
+  for (let i = 0; i < weeks*7; i++) days.push(new Date(start.getTime() + i*DAY));
+  const sections = [];
+  days.forEach((d, i) => {
+    const key = d.getFullYear() + '-' + d.getMonth();
+    let s = sections.find(x => x.key === key);
+    if (!s) { s = { key, label: d.toLocaleString('ru', {month:'short'}), cols: {} }; sections.push(s); }
+    (s.cols[Math.floor(i / 7)] ??= []).push(i);
+  });
+  const root = document.getElementById(mountId);
+  root.style.display = 'flex'; root.style.gap = '14px'; root.style.justifyContent = 'center';
+  sections.forEach(s => {
+    const sec = document.createElement('div'); sec.className = 'section';
+    const cols = document.createElement('div'); cols.className = 'cols';
+    Object.values(s.cols).forEach(idxList => {
+      const col = document.createElement('div'); col.className = 'col';
+      for (let row = 0; row < 7; row++) {
+        const i = idxList.find(x => x % 7 === row);
+        const c = document.createElement('div'); c.className = 'cell';
+        c.style.width = c.style.height = cellPx + 'px';
+        if (i === undefined) c.classList.add('ph');
+        else {
+          const off = Math.round((days[i] - start) / DAY);
+          levelCell(c, markedSet.has(off), markedSet.has(off) ? (off % 2 ? 'l2' : 'l3') : null, off > todayOffset, i === todayOffset);
+        }
+        col.appendChild(c);
+      }
+      cols.appendChild(col);
+    });
+    sec.appendChild(cols);
+    const label = document.createElement('div'); label.className = 'mlabel'; label.textContent = s.label;
+    sec.appendChild(label);
+    root.appendChild(sec);
+  });
+}
+function miniGrid(mountId, pattern){
+  const root = document.getElementById(mountId);
+  for (let i = 0; i < 14; i++) {
+    const d = document.createElement('div'); d.className = 'dot';
+    if (pattern.includes(i)) d.style.background = '#39d353';
+    root.appendChild(d);
+  }
+}
+
+miniGrid('mini1', [1, 3, 4, 9, 13]);
+miniGrid('mini2', [5, 12]);
+miniGrid('mini3', [2, 7]);
+
+const T = 89;
+const gymMarks = new Set([T, T-1, T-8, 46, 60]);
+buildGrid('gDetail', '2026-07-27', 13, gymMarks, T, 14);
+buildGrid('gWidget', '2026-07-27', 13, gymMarks, T, 13);
+buildGrid('gArch',  '2026-07-27', 13, new Set([30, 60, 75, 88]), T, 13);
+</script>
+</body>
+</html>
