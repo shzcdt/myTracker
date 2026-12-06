@@ -14,10 +14,13 @@ import androidx.core.net.toUri
 import com.daygrid.app.MainActivity
 import com.daygrid.app.R
 import com.daygrid.app.core.TimeProvider
+import com.daygrid.app.core.formatDouble
 import com.daygrid.app.data.db.EntryDao
 import com.daygrid.app.data.db.HabitDao
 import com.daygrid.app.data.db.toDomain
+import com.daygrid.app.data.model.Habit
 import com.daygrid.app.data.repo.WidgetBindings
+import com.daygrid.app.ui.components.IconCatalog
 import com.daygrid.app.domain.GridCalculator
 import com.daygrid.app.domain.Palettes
 import com.daygrid.app.domain.buildDayCells
@@ -45,6 +48,7 @@ class WidgetUpdater @Inject constructor(
         get() = AppWidgetManager.getInstance(context)
 
     private val componentName = ComponentName(context, HabitWidgetProvider::class.java)
+    private val todayComponentName = ComponentName(context, TodayWidgetProvider::class.java)
 
     suspend fun updateHabitWidgets(habitId: Long) {
         bindings.widgetIdsFor(habitId).forEach { widgetId -> updateOne(widgetId) }
@@ -58,6 +62,128 @@ class WidgetUpdater @Inject constructor(
         appWidgetManager?.let { manager ->
             manager.getAppWidgetIds(componentName).forEach { widgetId -> updateOne(widgetId) }
         }
+        updateAllToday()
+    }
+
+    /** Renders every placed "Today" summary widget. */
+    suspend fun updateAllToday() {
+        val manager = appWidgetManager ?: return
+        val ids = manager.getAppWidgetIds(todayComponentName)
+        if (ids.isEmpty()) return
+        val today = timeProvider.today()
+        val habits = habitDao.active().map { it.toDomain() }
+        val entriesByHabit = habits.associate { habit ->
+            habit.id to entryDao.forHabit(habit.id).associate { entry -> entry.epochDay to entry.value }
+        }
+        ids.forEach { widgetId ->
+            manager.updateAppWidget(widgetId, todayViews(habits, entriesByHabit, today))
+        }
+    }
+
+    private fun todayViews(
+        habits: List<Habit>,
+        entriesByHabit: Map<Long, Map<Long, Double>>,
+        today: java.time.LocalDate,
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_today)
+        val marked = habits.count { entriesByHabit[it.id]?.containsKey(today.toEpochDay()) == true }
+
+        views.setTextViewText(R.id.today_widget_title, context.getString(R.string.today))
+        views.setTextViewText(
+            R.id.today_widget_counter,
+            context.getString(R.string.day_progress, marked, habits.size),
+        )
+        views.setProgressBar(R.id.today_widget_progress, habits.size.coerceAtLeast(1), marked, false)
+
+        // Opening the widget itself leads to the app.
+        views.setOnClickPendingIntent(
+            R.id.today_widget_root,
+            PendingIntent.getActivity(
+                context,
+                TODAY_OPEN_REQUEST_CODE,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
+
+        views.removeAllViews(R.id.today_widget_rows)
+        if (habits.isEmpty()) {
+            views.setTextViewText(R.id.today_widget_message, context.getString(R.string.widget_today_empty))
+            views.setViewVisibility(R.id.today_widget_message, View.VISIBLE)
+            return views
+        }
+
+        habits.take(MAX_TODAY_ROWS).forEach { habit ->
+            val entries = entriesByHabit[habit.id].orEmpty()
+            val markedToday = entries.containsKey(today.toEpochDay())
+            val row = RemoteViews(context.packageName, R.layout.widget_today_row)
+
+            row.setImageViewResource(R.id.row_icon, IconCatalog.res(habit.iconId))
+            row.setInt(R.id.row_icon, "setColorFilter", context.getColor(R.color.widget_text))
+            row.setTextViewText(R.id.row_name, habit.name)
+
+            // Tap on the row opens the habit.
+            row.setOnClickPendingIntent(
+                R.id.row_name,
+                PendingIntent.getActivity(
+                    context,
+                    (habit.id % 100_000).toInt(),
+                    Intent(Intent.ACTION_VIEW, "daygrid://habit/${habit.id}".toUri(), context, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+
+            when (habit.type) {
+                com.daygrid.app.data.model.HabitType.BOOLEAN -> {
+                    row.setViewVisibility(R.id.row_value, View.GONE)
+                    row.setTextViewText(
+                        R.id.row_action,
+                        context.getString(if (markedToday) R.string.marked else R.string.mark_today),
+                    )
+                }
+                com.daygrid.app.data.model.HabitType.QUANTITATIVE -> {
+                    row.setViewVisibility(R.id.row_value, View.VISIBLE)
+                    val value = entries[today.toEpochDay()]
+                    row.setTextViewText(
+                        R.id.row_value,
+                        (value?.let(::formatDouble) ?: "0") + " / " + habit.dailyGoal?.let(::formatDouble).orEmpty(),
+                    )
+                    row.setTextViewText(
+                        R.id.row_action,
+                        context.getString(R.string.quick_add_label, formatDouble(habit.effectiveQuickStep())),
+                    )
+                }
+            }
+
+            val actionIntent = when (habit.type) {
+                com.daygrid.app.data.model.HabitType.BOOLEAN ->
+                    Intent(context, TodayToggleReceiver::class.java)
+                        .putExtra(TodayToggleReceiver.EXTRA_HABIT_ID, habit.id)
+                com.daygrid.app.data.model.HabitType.QUANTITATIVE ->
+                    Intent(context, TodayQuickAddReceiver::class.java)
+                        .putExtra(TodayQuickAddReceiver.EXTRA_HABIT_ID, habit.id)
+            }
+            row.setOnClickPendingIntent(
+                R.id.row_action,
+                PendingIntent.getBroadcast(
+                    context,
+                    (habit.id % 100_000).toInt() + QUICK_ADD_REQUEST_OFFSET,
+                    actionIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+
+            views.addView(R.id.today_widget_rows, row)
+        }
+
+        val hidden = habits.size - MAX_TODAY_ROWS
+        if (hidden > 0) {
+            views.setTextViewText(R.id.today_widget_message, context.getString(R.string.more_habits, hidden))
+            views.setViewVisibility(R.id.today_widget_message, View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.today_widget_message, View.GONE)
+        }
+        return views
     }
 
     suspend fun bindAndRender(widgetId: Int, habitId: Long) {
@@ -171,5 +297,8 @@ class WidgetUpdater @Inject constructor(
         const val DEFAULT_WIDTH_DP = 250
         const val DEFAULT_HEIGHT_DP = 110
         const val CONFIGURE_REQUEST_OFFSET = 1_000_000
+        const val MAX_TODAY_ROWS = 4
+        const val QUICK_ADD_REQUEST_OFFSET = 500_000
+        const val TODAY_OPEN_REQUEST_CODE = 900_000
     }
 }

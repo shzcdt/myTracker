@@ -51,6 +51,34 @@
         </receiver>
 
         <receiver
+            android:name=".widget.TodayWidgetProvider"
+            android:exported="false"
+            android:label="@string/today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TodayToggleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.daygrid.app.action.TODAY_TOGGLE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.TodayQuickAddReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.daygrid.app.action.TODAY_QUICK_ADD" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".system.DateChangedReceiver"
             android:exported="false">
             <intent-filter>
