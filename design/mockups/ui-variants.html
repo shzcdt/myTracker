@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Daygrid — варианты UI</title>
+<style>
+  :root{
+    --bg:#0b0e11; --screen:#101410; --surface:#181d18; --surface2:#1d241f;
+    --text:#e6edf3; --text2:#8b949e; --primary:#39d353;
+    --empty:#21262d; --l1:#033a16; --l2:#196c2e; --l3:#2ea043; --l4:#39d353;
+  }
+  *{box-sizing:border-box; margin:0}
+  body{background:var(--bg); color:var(--text); font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+       padding:28px; display:flex; flex-direction:column; align-items:center; gap:26px}
+  h1{font-size:20px; font-weight:700}
+  .sub{color:var(--text2); font-size:13px; margin-top:-16px}
+  .row{display:flex; gap:34px; align-items:flex-start; flex-wrap:wrap; justify-content:center}
+  .frame-wrap{display:flex; flex-direction:column; align-items:center; gap:10px}
+  .phone{width:352px; height:712px; background:var(--screen); border:1px solid #2a3038;
+         border-radius:26px; overflow:hidden; display:flex; flex-direction:column;
+         box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .caption{font-size:13px; color:var(--text2); text-align:center; max-width:352px; line-height:1.45}
+  .caption b{color:var(--text)}
+  .topbar{display:flex; align-items:center; gap:10px; padding:12px 16px; font-size:16px; font-weight:600}
+  .topbar .back{color:var(--text2)} .topbar .spacer{flex:1} .topbar .act{color:var(--text2)}
+  .body{flex:1; padding:0 14px 14px; display:flex; flex-direction:column; gap:12px; overflow:hidden}
+  .card{background:var(--surface); border-radius:16px; padding:13px 14px}
+  .btn{background:#123b1e; color:var(--primary); font-size:13px; font-weight:600;
+       padding:8px 14px; border-radius:9px; white-space:nowrap}
+  .muted{color:var(--text2)} .small{font-size:12px}
+  .stats-card{display:flex; justify-content:space-between; align-items:center}
+  .stats-card .big{font-size:17px; font-weight:700}
+  .stats-right{text-align:right; font-size:11.5px; color:var(--text2); line-height:1.6}
+  .stats-right .streak{color:var(--primary); font-weight:600}
+  .grid{overflow:hidden}
+  .section{display:flex; flex-direction:column; align-items:center}
+  .section .cols{display:flex; gap:4px}
+  .col{display:flex; flex-direction:column; gap:4px}
+  .cell{width:15px; height:15px; border-radius:4px; background:var(--empty)}
+  .cell.ph{visibility:hidden}
+  .cell.l1{background:var(--l1)} .cell.l2{background:var(--l2)}
+  .cell.l3{background:var(--l3)} .cell.l4{background:var(--l4)}
+  .cell.future{opacity:.22}
+  .cell.today{box-shadow:0 0 0 2px var(--text)}
+  .mlabel{font-size:12px; color:var(--text2); margin-top:8px; height:14px}
+  .chips{display:flex; gap:8px}
+  .chip{font-size:12px; color:var(--text2); background:var(--surface2);
+        padding:5px 12px; border-radius:8px}
+  .chip.on{color:#0e1610; background:var(--primary); font-weight:600}
+  .bignum{font-size:30px; font-weight:800; letter-spacing:-.5px}
+  /* widget variant */
+  .wallpaper{flex:1; position:relative; padding:22px 16px;
+    background:radial-gradient(120px 160px at 82% 12%, #4b3a6b 0%, transparent 70%),
+               radial-gradient(150px 200px at 12% 85%, #274a6d 0%, transparent 70%),
+               linear-gradient(160deg,#241f31 0%, #1a2130 60%, #131a24 100%)}
+  .widget{background:rgba(22,27,34,.72); backdrop-filter:blur(6px);
+          border-radius:18px; padding:12px 12px 10px; box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .wname{font-size:12px; font-weight:700; color:var(--text); margin-bottom:8px}
+  .wstats{margin-top:9px; font-size:11px; color:var(--text2); display:flex; gap:10px}
+  .wstats b{color:var(--primary); font-weight:600}
+  .hint{font-size:11px; color:var(--text2); text-align:center}
+</style>
+</head>
+<body>
+  <h1>Daygrid — варианты UI (черновик для обсуждения)</h1>
+  <div class="sub">Сгенерировано из реальной палитры и алгоритма месяц-секций; данные условные</div>
+
+  <div class="row">
+    <div class="frame-wrap">
+      <div class="phone">
+        <div class="topbar"><span class="back">←</span> gym <span class="spacer"></span><span class="act">✎</span></div>
+        <div class="body">
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center">
+            <div><div style="font-weight:600">Сегодня</div></div>
+            <div class="btn">Снять отметку</div>
+          </div>
+          <div class="card stats-card">
+            <div class="big">3 дня за последний год</div>
+            <div class="stats-right">
+              Активных дней: 3<br>Макс. серия: 2<br><span class="streak">Серия: 2</span>
+            </div>
+          </div>
+          <div class="card grid" id="gridA"></div>
+        </div>
+      </div>
+      <div class="caption"><b>A — как сейчас (v0.1.5)</b><br>детали привычки: карточка статистики + годовая сетка с месяц-секциями</div>
+    </div>
+
+    <div class="frame-wrap">
+      <div class="phone">
+        <div class="topbar"><span class="back">←</span> gym <span class="spacer"></span><span class="act">✎</span></div>
+        <div class="body">
+          <div class="card">
+            <div class="chips" style="margin-bottom:10px">
+              <div class="chip on">Текущий год ▾</div><div class="chip">2025</div><div class="chip">2024</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end">
+              <div><div class="bignum">3</div><div class="small muted">дня за последний год</div></div>
+              <div class="stats-right">Активных: 3 · Макс: 2<br><span class="streak">Серия: 2</span></div>
+            </div>
+          </div>
+          <div class="card grid" id="gridB"></div>
+          <div class="hint">B — идея: селектор периода «Current ▾» (v2) + крупная цифра</div>
+        </div>
+      </div>
+      <div class="caption"><b>B — эволюция заголовка</b><br>периоды как у LeetCode, крупная цифра, статистика в одну строку</div>
+    </div>
+
+    <div class="frame-wrap">
+      <div class="phone">
+        <div class="wallpaper">
+          <div class="widget">
+            <div class="wname">gym</div>
+            <div class="grid" id="gridC"></div>
+            <div class="wstats">Серия: <b>2</b> <span>·</span> Активных: <b>40</b> <span>·</span> Окт: <b>12</b></div>
+          </div>
+          <div class="hint" style="margin-top:14px">C — идея: полупрозрачный виджет<br>со строкой статистики (v2)</div>
+        </div>
+      </div>
+      <div class="caption"><b>C — виджет поверх обоев</b><br>прозрачность + мини-статистика внутри виджета</div>
+    </div>
+  </div>
+
+<script>
+const DAY = 86400000;
+const PALETTE = {l1:'#033a16', l2:'#196c2e', l3:'#2ea043', l4:'#39d353'};
+
+function buildGrid(mountId, startISO, weeks, marked, levels, todayOffset, cell){
+  const start = new Date(startISO + 'T00:00:00');
+  const days = [];
+  for (let i = 0; i < weeks*7; i++) days.push(new Date(start.getTime() + i*DAY));
+
+  // month sections, same rule as the app: cells grouped by their own month
+  const sections = [];
+  days.forEach((d, i) => {
+    const key = d.getFullYear() + '-' + d.getMonth();
+    let s = sections.find(x => x.key === key);
+    if (!s) { s = { key, label: d.toLocaleString('ru', {month:'short'}), cols: {} }; sections.push(s); }
+    const col = Math.floor(i / 7);
+    (s.cols[col] ??= []).push(i);
+  });
+
+  const root = document.getElementById(mountId);
+  root.style.display = 'flex'; root.style.gap = '16px'; root.style.justifyContent = 'center';
+  sections.forEach(s => {
+    const sec = document.createElement('div'); sec.className = 'section';
+    const cols = document.createElement('div'); cols.className = 'cols';
+    Object.values(s.cols).forEach(idxList => {
+      const col = document.createElement('div'); col.className = 'col';
+      for (let row = 0; row < 7; row++) {
+        const i = idxList.find(x => x % 7 === row);
+        const c = document.createElement('div'); c.className = 'cell';
+        c.style.width = c.style.height = cell + 'px';
+        if (i === undefined) c.classList.add('ph');
+        else {
+          const off = Math.round((days[i] - start) / DAY);
+          if (levels[i]) c.classList.add(levels[i]);
+          if (off > todayOffset) c.classList.add('future');
+          if (i === todayOffset) c.classList.add('today');
+        }
+        col.appendChild(c);
+      }
+      cols.appendChild(col);
+    });
+    sec.appendChild(cols);
+    const label = document.createElement('div'); label.className = 'mlabel'; label.textContent = s.label;
+    sec.appendChild(label);
+    root.appendChild(sec);
+  });
+}
+
+// условные данные «gym»: сегодня = последний день окна
+const T = 89, M = [T, T-1, T-8, 46, 60];
+const L = {}; M.forEach((o,i) => { L[o] = i === 0 ? 'l4' : (i % 2 ? 'l2' : 'l3'); });
+// маленькие уровни для «жизни» графика
+[30, 33, 61, 75].forEach(o => L[o] = 'l1');
+
+buildGrid('gridA', '2026-07-27', 13, M, L, T, 15);
+buildGrid('gridB', '2026-04-06', 30, M, L, T, 9);   // шире окно — больше месяцев
+buildGrid('gridC', '2026-07-27', 13, M, L, T, 14);
+</script>
+</body>
+</html>
