@@ -4,9 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.daygrid.app.core.TimeProvider
+import com.daygrid.app.core.millisUntilTomorrow
 import com.daygrid.app.data.model.Habit
 import com.daygrid.app.data.repo.HabitRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,12 +35,25 @@ class HabitDetailViewModel @Inject constructor(
     private val _notFound = MutableStateFlow(false)
     val notFound: StateFlow<Boolean> = _notFound
 
-    val today: LocalDate = timeProvider.today()
+    /** Local date, refreshed at midnight and on ON_RESUME (see [refreshToday]). */
+    private val _today = MutableStateFlow(timeProvider.today())
+    val today: StateFlow<LocalDate> = _today
 
     init {
         viewModelScope.launch {
             _notFound.value = repository.habit(habitId) == null
         }
+        viewModelScope.launch {
+            while (true) {
+                delay(millisUntilTomorrow(timeProvider.today()))
+                _today.value = timeProvider.today()
+            }
+        }
+    }
+
+    /** Called by the screen when the app returns to the foreground (also covers timezone changes). */
+    fun refreshToday() {
+        _today.value = timeProvider.today()
     }
 
     fun setEntry(day: LocalDate, value: Double?) {

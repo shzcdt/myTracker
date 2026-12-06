@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<title>Daygrid · 6 · Диалог ввода значения для количественных привычек</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0e11;color:#E6E0E9;font-family:Roboto,'Segoe UI',sans-serif;
+     padding:30px;display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{font-size:22px;font-weight:700}
+.sub{color:#8B949E;font-size:13px;margin-top:-8px;text-align:center;line-height:1.5}
+.screenlabel{width:412px;margin:34px 0 10px;font-size:15px;font-weight:700;color:#39D353}
+.screenlabel span{display:block;font-size:12px;font-weight:400;color:#8B949E;margin-top:3px;line-height:1.45}
+.row{display:flex;gap:34px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.phone{width:412px;height:892px;background:#101410;border:1px solid #2A3038;border-radius:26px;
+       overflow:hidden;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.topbar{height:64px;display:flex;align-items:center;padding:0 4px;gap:2px}
+.topbar .title{font-size:24px;color:#E6E0E9;padding-left:12px;flex:1}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center;
+         color:#E6E0E9_VARIANT;flex:none}
+.iconbtn.primary{color:#39D353}
+.card{background:#1D1B20;border-radius:12px}
+.fab{position:absolute;right:16px;bottom:16px;width:56px;height:56px;border-radius:16px;
+     background:#196C2E;display:flex;align-items:center;justify-content:center;
+     color:ON_#196C2E}
+.minititle{font-size:16px;font-weight:500;color:#E6E0E9}
+.bodymed{font-size:14px;color:#E6E0E9_VARIANT}
+.bodysm{font-size:12px}
+.lc{padding:16px;display:flex;flex-direction:column;gap:12px}
+.center{display:flex;align-items:center;justify-content:center}
+/* dialog */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;
+     align-items:center;justify-content:center;padding:24px}
+.dialog{background:#2B2930;border-radius:28px;padding:24px;width:100%}
+.dialog .dtitle{font-size:24px;color:#E6E0E9;margin-bottom:16px;line-height:1.33}
+.dialog .dtext{font-size:14px;color:#E6E0E9;line-height:1.5}
+.drow{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.tbtn{font-size:14px;font-weight:500;color:#39D353;padding:10px 12px;border-radius:20px}
+.tbtn.err{color:#F2B8B5}
+/* outlined text field */
+.otf{height:56px;border:1px solid #938F99;border-radius:4px;position:relative;margin-top:0px}
+.otf .flabel{position:absolute;top:-8px;left:12px;background:#2B2930;
+             padding:0 4px;font-size:12px;color:#E6E0E9_VARIANT}
+.otf .flabel2{position:absolute;top:-8px;left:12px;background:#101410;padding:0 4px;
+              font-size:12px;color:#E6E0E9_VARIANT}
+.otf .val{position:absolute;top:16px;left:16px;font-size:16px;color:#E6E0E9}
+.otf .cursor{position:absolute;top:16px;left:17px;width:2px;height:24px;background:#39D353}
+/* form */
+.formlabel{font-size:14px;font-weight:500;color:#E6E0E9}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #E6E0E9_VARIANT;flex:none}
+.radio.on{border-color:#39D353;position:relative}
+.radio.on::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#39D353}
+.palsw{display:flex;gap:3px;padding:8px;border-radius:12px}
+.palsw.on{background:#196C2E}
+.pd{width:14px;height:14px;border-radius:50%}
+.btn{height:40px;border-radius:20px;background:#39D353;color:ON_#39D353;font-size:14px;
+     font-weight:500;display:flex;align-items:center;justify-content:center}
+/* menu */
+.menu{background:#211926;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);
+      padding:8px 0;position:absolute;top:196px;right:20px;width:212px;z-index:5}
+.menu .mi{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:14px;color:#E6E0E9}
+/* widget */
+.wallpaper{position:absolute;inset:0;padding:28px 16px;
+  background:radial-gradient(120px 160px at 82% 12%, #4b3a6b 0%, transparent 70%),
+             radial-gradient(150px 200px at 12% 85%, #274a6d 0%, transparent 70%),
+             linear-gradient(160deg,#241f31 0%, #1a2130 60%, #131a24 100%)}
+.widget{background:rgba(22,27,34,.75);border-radius:18px;padding:4px;margin-bottom:16px;
+        box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.wname{font-size:12px;font-weight:700;color:#E6EDF3;padding:2px 4px 2px}
+.wmsg{font-size:12px;color:#8B949E;display:flex;align-items:center;justify-content:center;
+      height:130px;padding:0 16px;text-align:center}
+.hint{font-size:11px;color:#8B949E;margin:0 0 6px 6px}
+</style></head><body>
+<div class="screenlabel">6 · Диалог ввода значения для количественных привычек</div><div class="phone"><div class="topbar"><div class="iconbtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C1C9BD"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg></div><div class="title">gym</div><div class="iconbtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="#C1C9BD"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div></div><div class="dim"><div class="dialog"><div class="dtitle">Введите значение</div><div class="otf" style="background:#2B2930"><div class="flabel" style="background:#2B2930">Значение</div><div class="val">7.5</div></div><div class="drow"><div class="tbtn" style="color:#C1C9BD">Отмена</div><div class="tbtn">ОК</div></div></div></div></div>
+</body></html>

@@ -24,8 +24,15 @@ fun ValueDialog(
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initialValue?.let { formatDouble(it) } ?: "") }
+    var error by remember { mutableStateOf(false) }
     val okLabel = stringResource(R.string.ok)
     val cancelLabel = stringResource(R.string.cancel)
+    val errorLabel = stringResource(R.string.value_invalid)
+
+    // Empty input clears the entry (per spec); garbage, zero and negatives keep
+    // the dialog open with an error instead of silently deleting the mark.
+    fun parseOrNull(raw: String): Double? =
+        raw.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 && it.isFinite() }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -33,8 +40,17 @@ fun ValueDialog(
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = {
+                    text = it
+                    error = false
+                },
                 label = { Text(stringResource(R.string.value_hint)) },
+                isError = error,
+                supportingText = if (error) {
+                    { Text(errorLabel) }
+                } else {
+                    null
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
@@ -42,8 +58,17 @@ fun ValueDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val parsed = text.replace(',', '.').toDoubleOrNull()
-                onConfirm(if (parsed != null && parsed > 0.0) parsed else null)
+                when {
+                    text.isBlank() -> onConfirm(null)
+                    else -> {
+                        val parsed = parseOrNull(text)
+                        if (parsed == null) {
+                            error = true
+                        } else {
+                            onConfirm(parsed)
+                        }
+                    }
+                }
             }) { Text(okLabel) }
         },
         dismissButton = {

@@ -59,3 +59,27 @@ fun cellXUnits(
     if (local < 0) return null
     return sectionStartUnits(sections, index, gapUnits) + local
 }
+
+/**
+ * The date whose cell is drawn at the given unit coordinates, or null when the tap
+ * landed on a section gap or on a phantom slot of a week split between two months
+ * (that date is drawn in the adjacent section, so this spot is visually empty).
+ * Inverse of [cellXUnits] — the single geometry source shared by drawing and taps.
+ */
+fun dateAtUnit(
+    sections: List<MonthSection>,
+    dates: List<LocalDate>,
+    xUnits: Float,
+    row: Int,
+    gapUnits: Float = DEFAULT_GAP_UNITS,
+): LocalDate? {
+    if (row !in 0 until DAYS_PER_WEEK) return null
+    dates.forEachIndexed { index, date ->
+        if (index % DAYS_PER_WEEK != row) return@forEachIndexed
+        val x = cellXUnits(sections, index / DAYS_PER_WEEK, date, gapUnits) ?: return@forEachIndexed
+        // The cell occupies the unit slot [x, x + 1); sections start at fractional
+        // units because of the gap, so a floor comparison would pick the wrong date.
+        if (xUnits >= x && xUnits < x + 1f) return date
+    }
+    return null
+}

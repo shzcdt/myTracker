@@ -35,6 +35,7 @@
     <string name="today_progress">Сегодня: %1$s из %2$s</string>
     <string name="enter_value_title">Введите значение</string>
     <string name="value_hint">Значение</string>
+    <string name="value_invalid">Введите положительное число</string>
 
     <string name="empty_title">Пока нет привычек</string>
     <string name="empty_text">Нажмите +, чтобы создать первую</string>

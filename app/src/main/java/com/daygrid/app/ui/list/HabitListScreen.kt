@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daygrid.app.R
@@ -68,7 +72,19 @@ fun HabitListScreen(
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     val archived by viewModel.archived.collectAsStateWithLifecycle()
     val entries by viewModel.recentEntries.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val darkTheme = isSystemInDarkTheme()
+
+    // Refresh the local date when the app returns to the foreground
+    // (covers the case of the screen surviving past midnight / a timezone change).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshToday()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var valueDialogHabit by remember { mutableStateOf<Habit?>(null) }
     var deleteDialogHabit by remember { mutableStateOf<Habit?>(null) }
@@ -95,7 +111,7 @@ fun HabitListScreen(
                     HabitCard(
                         habit = habit,
                         entries = entries[habit.id].orEmpty(),
-                        today = viewModel.today,
+                        today = today,
                         darkTheme = darkTheme,
                         archivedMode = false,
                         onClick = { onOpenHabit(habit.id) },
@@ -125,7 +141,7 @@ fun HabitListScreen(
                         HabitCard(
                             habit = habit,
                             entries = entries[habit.id].orEmpty(),
-                            today = viewModel.today,
+                            today = today,
                             darkTheme = darkTheme,
                             archivedMode = true,
                             onClick = { onOpenHabit(habit.id) },
@@ -143,9 +159,9 @@ fun HabitListScreen(
 
     valueDialogHabit?.let { habit ->
         ValueDialog(
-            initialValue = entries[habit.id]?.get(viewModel.today.toEpochDay()),
+            initialValue = entries[habit.id]?.get(today.toEpochDay()),
             onConfirm = { value ->
-                viewModel.setValue(habit, viewModel.today, value)
+                viewModel.setValue(habit, today, value)
                 valueDialogHabit = null
             },
             onDismiss = { valueDialogHabit = null },

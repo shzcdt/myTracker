@@ -4,6 +4,9 @@ package com.daygrid.app.domain
 data class Palette(val id: String, val light: List<Int>, val dark: List<Int>) {
     fun colors(darkTheme: Boolean): List<Int> = if (darkTheme) dark else light
     fun color(level: CellLevel, darkTheme: Boolean): Int = colors(darkTheme)[level.ordinal]
+
+    /** Pastel background for the habit icon box; same in both themes. */
+    fun iconTint(): Int = light[CellLevel.L1.ordinal]
 }
 
 private fun c(rgb: Long): Int = rgb.toInt()

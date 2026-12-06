@@ -51,19 +51,25 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daygrid.app.R
 import com.daygrid.app.core.formatDouble
 import com.daygrid.app.data.model.Habit
 import com.daygrid.app.data.model.HabitType
 import com.daygrid.app.domain.CellLevel
+import com.daygrid.app.domain.DAYS_PER_WEEK
 import com.daygrid.app.domain.DayCell
 import com.daygrid.app.domain.HabitStats
 import com.daygrid.app.domain.HabitStatsCalculator
 import com.daygrid.app.domain.Palettes
 import com.daygrid.app.domain.buildDayCells
 import com.daygrid.app.domain.cellXUnits
+import com.daygrid.app.domain.dateAtUnit
 import com.daygrid.app.domain.firstDayOfWeek
 import com.daygrid.app.domain.monthSections
 import com.daygrid.app.domain.sectionStartUnits
@@ -87,7 +93,18 @@ fun HabitDetailScreen(
     val habit by viewModel.habit.collectAsStateWithLifecycle()
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val notFound by viewModel.notFound.collectAsStateWithLifecycle()
-    val today = viewModel.today
+    val today by viewModel.today.collectAsStateWithLifecycle()
+
+    // Refresh the local date when the app returns to the foreground
+    // (covers the case of the screen surviving past midnight / a timezone change).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshToday()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var dialogDate by remember { mutableStateOf<LocalDate?>(null) }
     val backLabel = stringResource(R.string.navigate_back)
@@ -308,22 +325,12 @@ fun YearGrid(
                 .semantics { contentDescription = description }
                 .pointerInput(cells) {
                     detectTapGestures { offset ->
-                        val row = (offset.y / cellPx).toInt().coerceIn(0, 6)
-                        var globalCol = -1
-                        for ((i, section) in sections.withIndex()) {
-                            val startPx = sectionStartUnits(sections, i) * cellPx
-                            val endPx = startPx + section.weeks.size * cellPx
-                            if (offset.x < endPx) {
-                                val local = ((offset.x - startPx) / cellPx).toInt()
-                                    .coerceIn(0, section.weeks.size - 1)
-                                globalCol = section.weeks[local]
-                                break
-                            }
-                        }
-                        if (globalCol >= 0) {
-                            val cell = cells[globalCol * 7 + row]
-                            if (!cell.isFuture) clickHandler(cell.date)
-                        }
+                        val row = (offset.y / cellPx).toInt()
+                        if (row < 0 || row >= DAYS_PER_WEEK) return@detectTapGestures
+                        val date = dateAtUnit(sections, cells.map { it.date }, offset.x / cellPx, row)
+                            ?: return@detectTapGestures
+                        if (date > today) return@detectTapGestures
+                        clickHandler(date)
                     }
                 },
         ) {
