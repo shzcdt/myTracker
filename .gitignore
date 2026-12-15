@@ -11,4 +11,10 @@ local.properties
 .zcode/
 /Daygrid-*.apk
 design/mockups/*.png
+!design/mockups/screens/*.png
 tokenFigma.txt
+
+# Eclipse/Buildship artifacts (Android Studio with ADT tooling)
+.project
+.classpath
+.settings/
